@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">Ras4.Code</string>
-    <string name="phone_service_label">Ras4.Code</string>
-    <string name="accessibility_description">Помогает агенту Ras4.Code видеть экран, нажимать и печатать в приложениях — только когда вы разрешите.</string>
+    <string name="app_name" translatable="false">NedoCode</string>
+    <string name="phone_service_label">NedoCode</string>
+    <string name="accessibility_description">Помогает агенту NedoCode видеть экран, нажимать и печатать в приложениях — только когда вы разрешите.</string>
 </resources>

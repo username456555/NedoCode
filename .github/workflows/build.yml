@@ -1,8 +1,10 @@
-name: Build Ras4.Code APK
+name: Build NedoCode APK
 
 on:
   workflow_dispatch:
   push:
+    branches:
+      - main
     tags:
       - 'v*'
 
@@ -49,8 +51,8 @@ jobs:
         id: keycache
         uses: actions/cache@v4
         with:
-          path: keys/ras4.p12
-          key: ras4-signing-key-v1
+          path: keys/nedocode.p12
+          key: nedocode-signing-key-v1
 
       - name: Build release APK
         run: gradle --no-daemon :app:assembleRelease
@@ -59,24 +61,24 @@ jobs:
         run: |
           set -e
           mkdir -p keys out
-          if [ ! -f keys/ras4.p12 ]; then
-            keytool -genkeypair -keystore keys/ras4.p12 -storetype PKCS12 \
-              -alias ras4 -keyalg RSA -keysize 2048 -validity 10000 \
-              -storepass ras4code -keypass ras4code \
-              -dname "CN=Ras4.Code, O=Ras4ek, C=RU"
+          if [ ! -f keys/nedocode.p12 ]; then
+            keytool -genkeypair -keystore keys/nedocode.p12 -storetype PKCS12 \
+              -alias nedocode -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass nedocode -keypass nedocode \
+              -dname "CN=NedoCode, O=NedoCode, C=RU"
           fi
           BT="$ANDROID_HOME/build-tools/35.0.0"
-          "$BT/apksigner" sign --ks keys/ras4.p12 --ks-key-alias ras4 \
-            --ks-pass pass:ras4code --key-pass pass:ras4code \
-            --out out/Ras4.Code.apk app/build/outputs/apk/release/app-release-unsigned.apk
-          "$BT/apksigner" verify --print-certs out/Ras4.Code.apk | head -5
+          "$BT/apksigner" sign --ks keys/nedocode.p12 --ks-key-alias nedocode \
+            --ks-pass pass:nedocode --key-pass pass:nedocode \
+            --out out/NedoCode.apk app/build/outputs/apk/release/app-release-unsigned.apk
+          "$BT/apksigner" verify --print-certs out/NedoCode.apk | head -5
           ls -lh out/
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Ras4.Code-apk
-          path: out/Ras4.Code.apk
+          name: NedoCode-apk
+          path: out/NedoCode.apk
           if-no-files-found: error
 
       - name: Publish GitHub release (tags only)
@@ -84,6 +86,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" out/Ras4.Code.apk \
-            --title "Ras4.Code $GITHUB_REF_NAME" \
+          gh release create "$GITHUB_REF_NAME" out/NedoCode.apk \
+            --title "NedoCode $GITHUB_REF_NAME" \
             --notes "APK attached. Signed with the same key as previous builds, so it installs over older versions. The app can check this release in Settings → Check for updates."

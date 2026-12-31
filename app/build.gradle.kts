@@ -9,11 +9,11 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.ras4ek.ras4code"
+        applicationId = "com.nedscode.margyfork"
         minSdk = 28
         targetSdk = 35
-        versionCode = 18
-        versionName = "1.0.7-ras4"
+        versionCode = 19
+        versionName = "1.0.0-nedo"
         ndk { abiFilters += "arm64-v8a" }
     }
 
@@ -22,7 +22,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // signed afterwards by build.sh with keys/ras4.p12
+            // signed afterwards in GitHub Actions with keys/nedocode.p12
             signingConfig = null
         }
     }
