@@ -895,7 +895,7 @@ private fun saveToDownloads(context: Context, file: ChatFile): Result<String> = 
         val values = ContentValues().apply {
             put(MediaStore.Downloads.DISPLAY_NAME, name)
             put(MediaStore.Downloads.MIME_TYPE, file.mime.ifBlank { "application/octet-stream" })
-            put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Ras4.Code")
+            put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/NedoCode")
             put(MediaStore.Downloads.IS_PENDING, 1)
         }
         val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
@@ -910,10 +910,10 @@ private fun saveToDownloads(context: Context, file: ChatFile): Result<String> = 
             runCatching { resolver.delete(uri, null, null) }
             throw error
         }
-        "Ras4.Code/$name"
+        "NedoCode/$name"
     } else {
         @Suppress("DEPRECATION")
-        val folder = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Ras4.Code")
+        val folder = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "NedoCode")
         if (!folder.isDirectory && !folder.mkdirs()) error(tr("Нет доступа к Downloads", "No access to Downloads"))
         var target = File(folder, name)
         var counter = 1
@@ -927,7 +927,7 @@ private fun saveToDownloads(context: Context, file: ChatFile): Result<String> = 
         }
         source.inputStream().use { input -> target.outputStream().use { output -> input.copyTo(output) } }
         android.media.MediaScannerConnection.scanFile(context, arrayOf(target.absolutePath), null, null)
-        "Ras4.Code/${target.name}"
+        "NedoCode/${target.name}"
     }
 }
 

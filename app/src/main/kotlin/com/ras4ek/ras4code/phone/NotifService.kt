@@ -9,7 +9,7 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Optional notification access for the agent: when the person turns Ras4.Code on in
+ * Optional notification access for the agent: when the person turns NedoCode on in
  * Settings → Notifications → Notification access, the phone_notifications tool can list
  * current notifications. It never stores them; values live only in the listener.
  */
@@ -37,8 +37,8 @@ class NotifService : NotificationListenerService() {
 
         fun list(limit: Int = 30): String {
             val service = instance ?: return tr(
-                "Доступ к уведомлениям выключен. Включите Ras4.Code в Настройки → Уведомления → Доступ к уведомлениям (или «Доступ к уведомлениям» в настройках Ras4.Code).",
-                "Notification access is off. Turn on Ras4.Code in Settings → Notifications → Notification access (or \"Notification access\" in Ras4.Code settings).",
+                "Доступ к уведомлениям выключен. Включите NedoCode в Настройки → Уведомления → Доступ к уведомлениям (или «Доступ к уведомлениям» в настройках NedoCode).",
+                "Notification access is off. Turn on NedoCode in Settings → Notifications → Notification access (or \"Notification access\" in NedoCode settings).",
             )
             val notes = runCatching { service.activeNotifications }.getOrNull()
                 ?: return tr("Не удалось прочитать уведомления.", "Couldn't read notifications.")

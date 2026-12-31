@@ -30,7 +30,7 @@ import androidx.lifecycle.lifecycleScope
 import com.ras4ek.ras4code.Brain
 import kotlinx.coroutines.launch
 
-/** The single screen of Ras4.Code: one activity, Compose screens, live wallpapers behind them. */
+/** The single screen of NedoCode: one activity, Compose screens, live wallpapers behind them. */
 class MainActivity : ComponentActivity() {
     private val brain: Brain by viewModels()
 

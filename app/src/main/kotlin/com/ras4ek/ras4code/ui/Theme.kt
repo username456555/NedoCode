@@ -19,12 +19,12 @@ import androidx.compose.ui.unit.sp
 import com.ras4ek.ras4code.R
 import com.ras4ek.ras4code.data.Prefs
 
-/** Ras4.Code accent: neon mint-cyan. */
+/** NedoCode accent: neon mint-cyan. */
 val Ras4Accent = Color(0xFF5EEAD4)
 /** Red for every copy control. */
 val Ras4Copy = Color(0xFFFF3D5A)
 
-// Rubik ships with Ras4.Code as static TTFs so headings stay bold on Android 11 too.
+// Rubik ships with NedoCode as static TTFs so headings stay bold on Android 11 too.
 val Rubik = FontFamily(
     Font(R.font.rubik_regular, FontWeight.Normal),
     Font(R.font.rubik_medium, FontWeight.Medium),

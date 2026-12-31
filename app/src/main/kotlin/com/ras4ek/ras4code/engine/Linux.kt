@@ -20,7 +20,7 @@ import java.util.concurrent.TimeUnit
 data class ShellResult(val code: Int, val output: String)
 
 /**
- * Alpine Linux for the agent. Ras4.Code downloads Alpine's minirootfs and runs it through
+ * Alpine Linux for the agent. NedoCode downloads Alpine's minirootfs and runs it through
  * proot (lib/libproot.so); once installed, opencode's SHELL becomes lib/liblinux.so, so
  * every command the model runs lands in Alpine and gets apk for whatever it needs.
  */
@@ -77,7 +77,7 @@ class Linux(private val context: Context, private val engine: Engine) {
         val c = URL("$BASE/$file").openConnection() as HttpURLConnection
         c.connectTimeout = 20_000
         c.readTimeout = 60_000
-        c.setRequestProperty("User-Agent", "Ras4.Code")
+        c.setRequestProperty("User-Agent", "NedoCode")
         try {
             if (c.responseCode != 200) error("Alpine: HTTP ${c.responseCode}")
             val total = c.contentLengthLong

@@ -39,7 +39,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.ras4ek.ras4code.tr
 
 /**
- * Ras4.Code's built-in HTML preview: JavaScript and DOM storage work so pages and
+ * NedoCode's built-in HTML preview: JavaScript and DOM storage work so pages and
  * examples animate, while file and content access stay off.
  */
 @SuppressLint("SetJavaScriptEnabled")

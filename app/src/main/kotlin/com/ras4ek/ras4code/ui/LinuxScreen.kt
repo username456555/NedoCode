@@ -51,7 +51,7 @@ import com.ras4ek.ras4code.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-/** Alpine Linux inside Ras4.Code: install, switch on or off, and a tiny console for your own commands. */
+/** Alpine Linux inside NedoCode: install, switch on or off, and a tiny console for your own commands. */
 @Composable
 fun LinuxScreen(brain: Brain, back: () -> Unit) {
     val linux = brain.linux

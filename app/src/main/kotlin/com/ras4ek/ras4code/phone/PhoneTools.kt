@@ -19,8 +19,8 @@ import java.util.Locale
  */
 class PhoneTools {
     private val accessibleHint = tr(
-        "Сначала включите Ras4.Code в настройках специальных возможностей, потом вернитесь. Если система не даёт: о приложении, три точки, \"Разрешить ограниченные настройки\".",
-        "First turn on Ras4.Code in the accessibility settings, then come back. If the system won't allow it: app info, three dots, \"Allow restricted settings\".",
+        "Сначала включите NedoCode в настройках специальных возможностей, потом вернитесь. Если система не даёт: о приложении, три точки, \"Разрешить ограниченные настройки\".",
+        "First turn on NedoCode in the accessibility settings, then come back. If the system won't allow it: app info, three dots, \"Allow restricted settings\".",
     )
     private val deniedHint = tr(
         "Человек не разрешил управление телефоном (или ещё не ответил). Скажите ему, зачем это нужно, и попросите разрешить; не ищите обход.",
@@ -296,8 +296,8 @@ class PhoneTools {
         McpTool(
             "notifications",
             tr(
-                "Прочитать активные уведомления на телефоне: приложение, время, заголовок и текст. Нужен доступ к уведомлениям (включается в настройках Android или кнопкой в настройках Ras4.Code). Требует доступ к телефону.",
-                "Read active notifications on the phone: app, time, title and text. Needs notification access (enabled in Android settings or with the button in Ras4.Code settings). Needs phone control.",
+                "Прочитать активные уведомления на телефоне: приложение, время, заголовок и текст. Нужен доступ к уведомлениям (включается в настройках Android или кнопкой в настройках NedoCode). Требует доступ к телефону.",
+                "Read active notifications on the phone: app, time, title and text. Needs notification access (enabled in Android settings or with the button in NedoCode settings). Needs phone control.",
             ),
             schema(),
         ) { args ->
@@ -306,8 +306,8 @@ class PhoneTools {
                     service.openNotificationAccess()
                     McpResult.text(
                         tr(
-                            "Доступ к уведомлениям выключен. Я открыл настройки — попросите человека включить Ras4.Code в списке «Доступ к уведомлениям» и повторите.",
-                            "Notification access is off. I opened the settings — ask the person to turn on Ras4.Code under \"Notification access\" and try again.",
+                            "Доступ к уведомлениям выключен. Я открыл настройки — попросите человека включить NedoCode в списке «Доступ к уведомлениям» и повторите.",
+                            "Notification access is off. I opened the settings — ask the person to turn on NedoCode under \"Notification access\" and try again.",
                         ),
                         true,
                     )
@@ -406,7 +406,7 @@ class PhoneTools {
         ) { args ->
             act(args) { service ->
                 val reply = service.installApk(args.optString("path"))
-                val failed = reply.startsWith("There's no") || reply.startsWith("Ras4.Code needs") || reply.startsWith("Couldn't")
+                val failed = reply.startsWith("There's no") || reply.startsWith("NedoCode needs") || reply.startsWith("Couldn't")
                 McpResult.text(reply, failed)
             }
         },

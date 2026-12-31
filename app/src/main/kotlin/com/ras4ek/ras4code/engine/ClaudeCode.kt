@@ -15,10 +15,10 @@ import java.util.zip.GZIPInputStream
 
 /**
  * Claude Code for opencode's Claude Agent provider. Anthropic has no Android build, so
- * Ras4.Code takes the linux-arm64-musl package straight from npm (the same bytes
+ * NedoCode takes the linux-arm64-musl package straight from npm (the same bytes
  * `npm i` would fetch) and starts it through musl's loader: lib/libldmusl.so via
  * lib/libclaude.so. Signing in stays Claude Code's own `claude auth login`; the token
- * never passes through Ras4.Code.
+ * never passes through NedoCode.
  */
 class ClaudeCode(private val context: Context, private val engine: Engine) {
     private val dir get() = File(context.filesDir, "claude")
@@ -39,7 +39,7 @@ class ClaudeCode(private val context: Context, private val engine: Engine) {
         "MARGY_LDMUSL" to "$libs/libldmusl.so",
         "MARGY_CLAUDE_BIN" to bin.absolutePath,
         "MARGY_RESOLV" to resolv.absolutePath,
-        // there is no browser inside; Ras4.Code opens the sign-in link itself
+        // there is no browser inside; NedoCode opens the sign-in link itself
         "BROWSER" to "/system/bin/true",
         "DISABLE_AUTOUPDATER" to "1",
     )
@@ -80,7 +80,7 @@ class ClaudeCode(private val context: Context, private val engine: Engine) {
         val c = URL(tarball).openConnection() as HttpURLConnection
         c.connectTimeout = 20_000
         c.readTimeout = 60_000
-        c.setRequestProperty("User-Agent", "Ras4.Code")
+        c.setRequestProperty("User-Agent", "NedoCode")
         try {
             if (c.responseCode != 200) error("npm: HTTP ${c.responseCode}")
             val total = c.contentLengthLong
@@ -103,7 +103,7 @@ class ClaudeCode(private val context: Context, private val engine: Engine) {
         bin.delete()
         if (!part.renameTo(bin)) {
             part.delete()
-            error("Ras4.Code couldn't place $bin")
+            error("NedoCode couldn't place $bin")
         }
         versionFile.writeText(version)
     }
@@ -179,7 +179,7 @@ class ClaudeCode(private val context: Context, private val engine: Engine) {
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = 20_000
         c.readTimeout = 30_000
-        c.setRequestProperty("User-Agent", "Ras4.Code")
+        c.setRequestProperty("User-Agent", "NedoCode")
         if (c.responseCode != 200) {
             c.disconnect()
             error("npm: HTTP ${c.responseCode}")

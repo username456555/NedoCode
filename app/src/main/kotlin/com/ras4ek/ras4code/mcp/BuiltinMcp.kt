@@ -89,7 +89,7 @@ fun boolProp(description: String): JSONObject =
     JSONObject().put("type", "boolean").put("description", description)
 
 /**
- * Ras4.Code's built-in Model Context Protocol server. It listens on the loopback interface
+ * NedoCode's built-in Model Context Protocol server. It listens on the loopback interface
  * and speaks the legacy Streamable HTTP dialect, which opencode understands as a remote MCP
  * server. The URL path selects the tool group: `/phone` or `/chat`, and opencode
  * prefixes the exposed tools with that name, giving `phone_*` and `chat_*`.

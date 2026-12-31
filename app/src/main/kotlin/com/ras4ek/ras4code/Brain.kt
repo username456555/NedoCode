@@ -71,7 +71,7 @@ import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
 /**
- * Ras4.Code's brain: the one place that talks to opencode, keeps the phone-friendly state
+ * NedoCode's brain: the one place that talks to opencode, keeps the phone-friendly state
  * (chats, pins, drafts, unread marks, wallpapers) and connects the optional pieces around it.
  */
 class Brain(app: Application) : AndroidViewModel(app) {
@@ -1244,11 +1244,11 @@ class Brain(app: Application) : AndroidViewModel(app) {
 
     /** Looks at the latest GitHub release; null means this build is up to date. */
     suspend fun checkUpdate(): UpdateOffer? = withContext(Dispatchers.IO) {
-        val conn = (URL("https://api.github.com/repos/ras4ek/Ras4-code/releases/latest").openConnection() as HttpURLConnection)
+        val conn = (URL("https://api.github.com/repos/username456555/NedoCode/releases/latest").openConnection() as HttpURLConnection)
         conn.connectTimeout = 15_000
         conn.readTimeout = 20_000
         conn.setRequestProperty("Accept", "application/vnd.github+json")
-        conn.setRequestProperty("User-Agent", "Ras4.Code")
+        conn.setRequestProperty("User-Agent", "NedoCode")
         try {
             if (conn.responseCode != 200) error(tr("GitHub ответил ${conn.responseCode}", "GitHub answered ${conn.responseCode}"))
             val o = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
@@ -1266,14 +1266,14 @@ class Brain(app: Application) : AndroidViewModel(app) {
     }
 
     suspend fun downloadUpdate(offer: UpdateOffer): String = withContext(Dispatchers.IO) {
-        val target = File(ctx.cacheDir, "Ras4.Code-update-${offer.version}.apk")
+        val target = File(ctx.cacheDir, "NedoCode-update-${offer.version}.apk")
         runCatching { target.delete() }
         val conn = (URL(offer.url).openConnection() as HttpURLConnection)
         conn.connectTimeout = 20_000
         conn.readTimeout = 120_000
         conn.instanceFollowRedirects = true
         conn.setRequestProperty("Accept", "application/octet-stream")
-        conn.setRequestProperty("User-Agent", "Ras4.Code")
+        conn.setRequestProperty("User-Agent", "NedoCode")
         try {
             if (conn.responseCode != 200) error(tr("Не удалось скачать APK: HTTP ${conn.responseCode}", "Couldn't download APK: HTTP ${conn.responseCode}"))
             var total = 0L
@@ -1313,8 +1313,8 @@ class Brain(app: Application) : AndroidViewModel(app) {
                 )
             }
             notice = tr(
-                "Разрешите Ras4.Code установку приложений и нажмите «Установить» ещё раз.",
-                "Allow Ras4.Code to install apps, then press the update button again.",
+                "Разрешите NedoCode установку приложений и нажмите «Установить» ещё раз.",
+                "Allow NedoCode to install apps, then press the update button again.",
             )
             return
         }
@@ -1357,15 +1357,15 @@ class Brain(app: Application) : AndroidViewModel(app) {
         addZipText(zip, name, text)
     }
 
-    /** Packs engine logs and basic device info into Downloads/Ras4.Code/ without keys or settings. */
+    /** Packs engine logs and basic device info into Downloads/NedoCode/ without keys or settings. */
     suspend fun exportLogs(): String = withContext(Dispatchers.IO) {
         val stamp = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.US).format(Date())
-        val name = "Ras4.Code-logs-$stamp.zip"
+        val name = "NedoCode-logs-$stamp.zip"
         val temp = File(ctx.cacheDir, "logs-export.zip")
         runCatching { temp.delete() }
         ZipOutputStream(temp.outputStream().buffered()).use { zip ->
             val info = buildString {
-                appendLine("Ras4.Code ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+                appendLine("NedoCode ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
                 appendLine("Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT}), ${Build.MANUFACTURER} ${Build.MODEL}")
                 appendLine("Engine running: ${engine.running}; error: ${engineError ?: "none"}")
                 appendLine("Linux: installed=${linux.installed}, enabled=${prefs.linux}, active=$linuxActive")
@@ -1401,7 +1401,7 @@ class Brain(app: Application) : AndroidViewModel(app) {
                 val values = ContentValues().apply {
                     put(MediaStore.Downloads.DISPLAY_NAME, name)
                     put(MediaStore.Downloads.MIME_TYPE, "application/zip")
-                    put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Ras4.Code")
+                    put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/NedoCode")
                     put(MediaStore.Downloads.IS_PENDING, 1)
                 }
                 val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
@@ -1418,17 +1418,17 @@ class Brain(app: Application) : AndroidViewModel(app) {
                 }
             } else {
                 @Suppress("DEPRECATION")
-                val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Ras4.Code")
+                val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "NedoCode")
                 if (!dir.isDirectory && !dir.mkdirs()) error(tr("Нет доступа к Downloads", "No access to Downloads"))
                 temp.copyTo(File(dir, name), overwrite = true)
             }
         } finally {
             runCatching { temp.delete() }
         }
-        "Downloads/Ras4.Code/$name"
+        "Downloads/NedoCode/$name"
     }
 
-    /** What the model is told about Ras4.Code, kept apart from the person's own AGENTS.md. */
+    /** What the model is told about NedoCode, kept apart from the person's own AGENTS.md. */
     private fun writePrompt() {
         promptFile.parentFile?.mkdirs()
         fun asset(name: String) = ctx.assets.open(name).use { it.readBytes().toString(Charsets.UTF_8) }

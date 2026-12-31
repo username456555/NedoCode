@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "Ras4Code"
+rootProject.name = "NedoCode"
 include(":app")

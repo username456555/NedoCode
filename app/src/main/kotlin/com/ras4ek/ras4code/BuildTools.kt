@@ -142,7 +142,7 @@ class BuildTools(private val context: Context) {
                     }
                 }
                 val fixPrompt = """
-                    Ты — исполнитель режима «Стройка до зелёного» в Ras4.Code.
+                    Ты — исполнитель режима «Стройка до зелёного» в NedoCode.
                     Проект: ${root.absolutePath}
                     Нужно сделать так, чтобы команда проверки завершалась с кодом 0:
                     $command

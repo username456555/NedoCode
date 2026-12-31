@@ -21,7 +21,7 @@ import java.net.URL
  * for. opencode sees them as one more OpenAI-compatible provider.
  */
 class Local(private val context: Context) {
-    /** A model Ras4.Code offers, described by its files on Hugging Face. */
+    /** A model NedoCode offers, described by its files on Hugging Face. */
     class Offer(
         val id: String,
         val name: String,
@@ -94,7 +94,7 @@ class Local(private val context: Context) {
             c.connectTimeout = 20_000
             c.readTimeout = 60_000
             c.instanceFollowRedirects = true
-            c.setRequestProperty("User-Agent", "Ras4.Code")
+            c.setRequestProperty("User-Agent", "NedoCode")
             if (have > 0) c.setRequestProperty("Range", "bytes=$have-")
             try {
                 val code = c.responseCode
@@ -134,7 +134,7 @@ class Local(private val context: Context) {
         c.requestMethod = "HEAD"
         c.instanceFollowRedirects = true
         c.connectTimeout = 20_000
-        c.setRequestProperty("User-Agent", "Ras4.Code")
+        c.setRequestProperty("User-Agent", "NedoCode")
         return try {
             if (c.responseCode !in 200..299) error("Hugging Face: HTTP ${c.responseCode} for ${url.substringAfterLast('/')}")
             c.contentLengthLong

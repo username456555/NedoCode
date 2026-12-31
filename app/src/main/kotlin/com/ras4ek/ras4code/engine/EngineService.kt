@@ -86,7 +86,7 @@ class EngineService : Service() {
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
             val title = if (busy) tr("Модель отвечает", "The model is answering")
-            else tr("Ras4.Code работает в фоне", "Ras4.Code is running in the background")
+            else tr("NedoCode работает в фоне", "NedoCode is running in the background")
             val text = if (busy) tr("Ответ продолжится с выключенным экраном", "The answer continues with the screen off")
             else tr("Движок готов, можно вернуться в приложение", "The engine is ready, come back any time")
             return Notification.Builder(context, CHANNEL_ID)

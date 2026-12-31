@@ -19,5 +19,5 @@ text aloud (and stops with stop=true); `phone_battery`, `phone_torch`, `phone_vo
 `phone_clipboard` cover battery, flashlight, media volume and clipboard.
 
 `phone_notifications` lists active notifications (app, time, title, text). It needs Android's
-"Notification access" for Ras4.Code: if it's off, the tool opens the settings screen and asks
-the person to enable Ras4.Code there.
+"Notification access" for NedoCode: if it's off, the tool opens the settings screen and asks
+the person to enable NedoCode there.

@@ -207,7 +207,7 @@ fun ChatScreen(brain: Brain, openDrawer: () -> Unit) {
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            model?.name ?: if (brain.ready) tr("Выберите модель", "Pick a model") else "Ras4.Code",
+                            model?.name ?: if (brain.ready) tr("Выберите модель", "Pick a model") else "NedoCode",
                             style = MaterialTheme.typography.titleMedium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,

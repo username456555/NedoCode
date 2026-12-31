@@ -43,7 +43,7 @@ import kotlinx.coroutines.withContext
 private val SIGN_IN_LINK = Regex("""https://\S+""")
 
 /**
- * The Claude Agent provider: Ras4.Code downloads Claude Code from npm, you sign in
+ * The Claude Agent provider: NedoCode downloads Claude Code from npm, you sign in
  * through `claude auth login`, and opencode gets the ready provider.
  */
 @Composable

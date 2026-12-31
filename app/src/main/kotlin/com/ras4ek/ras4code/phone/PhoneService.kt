@@ -415,7 +415,7 @@ class PhoneService : AccessibilityService() {
             }
             "set" -> {
                 if (text.isEmpty()) return "No text to copy."
-                val saved = runCatching { manager.setPrimaryClip(ClipData.newPlainText("Ras4.Code", text)) }
+                val saved = runCatching { manager.setPrimaryClip(ClipData.newPlainText("NedoCode", text)) }
                 saved.fold(
                     onSuccess = { "Copied to clipboard." },
                     onFailure = { "Couldn't write to the clipboard: ${it.message ?: it.toString()}" },
@@ -452,7 +452,7 @@ class PhoneService : AccessibilityService() {
                 if (seconds <= 0) return "Seconds must be greater than zero for a timer."
                 Intent(AlarmClock.ACTION_SET_TIMER)
                     .putExtra(AlarmClock.EXTRA_LENGTH, seconds)
-                    .putExtra(AlarmClock.EXTRA_MESSAGE, label.ifBlank { "Ras4.Code" })
+                    .putExtra(AlarmClock.EXTRA_MESSAGE, label.ifBlank { "NedoCode" })
                     .putExtra(AlarmClock.EXTRA_SKIP_UI, true)
             }
             "alarm" -> {
@@ -460,7 +460,7 @@ class PhoneService : AccessibilityService() {
                 Intent(AlarmClock.ACTION_SET_ALARM)
                     .putExtra(AlarmClock.EXTRA_HOUR, hour)
                     .putExtra(AlarmClock.EXTRA_MINUTES, minute)
-                    .putExtra(AlarmClock.EXTRA_MESSAGE, label.ifBlank { "Ras4.Code" })
+                    .putExtra(AlarmClock.EXTRA_MESSAGE, label.ifBlank { "NedoCode" })
                     .putExtra(AlarmClock.EXTRA_SKIP_UI, true)
             }
             "show" -> Intent(AlarmClock.ACTION_SHOW_ALARMS)
@@ -607,7 +607,7 @@ class PhoneService : AccessibilityService() {
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 )
             }
-            return "Ras4.Code needs permission to install apps. Allow \"Install unknown apps\" for Ras4.Code on the screen that opened, then call phone_install_apk again."
+            return "NedoCode needs permission to install apps. Allow \"Install unknown apps\" for NedoCode on the screen that opened, then call phone_install_apk again."
         }
         val installer = packageManager.packageInstaller
         var sessionId = -1

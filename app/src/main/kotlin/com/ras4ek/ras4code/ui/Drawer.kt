@@ -179,12 +179,12 @@ fun Drawer(brain: Brain, close: () -> Unit) {
                 Column(Modifier.padding(start = 12.dp)) {
                     Text(me.display, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("Ras4.Code", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("NedoCode", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             } else {
                 Logo(34)
                 Column(Modifier.padding(start = 12.dp)) {
-                    Text("Ras4.Code", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                    Text("NedoCode", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                     Text(tr("Войти в аккаунт Margy", "Sign in to Margy"), style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary)
                 }

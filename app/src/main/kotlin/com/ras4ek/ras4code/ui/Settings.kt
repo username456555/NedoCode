@@ -136,8 +136,8 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
             Section(tr("Свои живые обои", "Your live wallpaper"))
             Text(
                 tr(
-                    "Сохраните картинку из Pinterest или другого приложения в галерею и выберите её здесь — Ras4.Code оживит её плавным движением и эффектом поверх. Картинка хранится внутри приложения и работает без интернета.",
-                    "Save a picture from Pinterest or another app to your gallery and pick it here — Ras4.Code brings it to life with slow motion and an effect on top. The picture stays inside the app and works offline.",
+                    "Сохраните картинку из Pinterest или другого приложения в галерею и выберите её здесь — NedoCode оживит её плавным движением и эффектом поверх. Картинка хранится внутри приложения и работает без интернета.",
+                    "Save a picture from Pinterest or another app to your gallery and pick it here — NedoCode brings it to life with slow motion and an effect on top. The picture stays inside the app and works offline.",
                 ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -398,8 +398,8 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
             if (brain.prefs.phoneControl) {
                 Text(
                     tr(
-                        "Включите Ras4.Code в специальных возможностях. Если система не даёт: «О приложении» → три точки → «Разрешить ограниченные настройки».",
-                        "Turn on Ras4.Code in Accessibility. If the system won't allow it: App info → three dots → \"Allow restricted settings\".",
+                        "Включите NedoCode в специальных возможностях. Если система не даёт: «О приложении» → три точки → «Разрешить ограниченные настройки».",
+                        "Turn on NedoCode in Accessibility. If the system won't allow it: App info → three dots → \"Allow restricted settings\".",
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -530,12 +530,12 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
                     Logo(44)
                     Column(Modifier.padding(start = 14.dp)) {
                         Text(
-                            "Ras4.Code ${BuildConfig.VERSION_NAME}",
+                            "NedoCode ${BuildConfig.VERSION_NAME}",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
                         )
                         Text(
-                            tr("Автор: Ras4 (ras4ek)", "By Ras4 (ras4ek)"),
+                            tr("Форк NedoCode · на основе Ras4.Code (ras4ek)", "NedoCode fork · based on Ras4.Code (ras4ek)"),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -550,20 +550,20 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
                 )
                 Text(
                     tr(
-                        "Шрифт Rubik (OFL) · Исходники: github.com/ras4ek/Ras4-code",
-                        "Rubik font (OFL) · Sources: github.com/ras4ek/Ras4-code",
+                        "Шрифт Rubik (OFL) · Исходники: github.com/username456555/NedoCode",
+                        "Rubik font (OFL) · Sources: github.com/username456555/NedoCode",
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.outline,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton({ uri.openUri("https://github.com/ras4ek/Ras4-code") }) { Text("GitHub") }
+                    TextButton({ uri.openUri("https://github.com/username456555/NedoCode") }) { Text("GitHub") }
                     TextButton({
                         val send = Intent(Intent.ACTION_SEND).apply {
                             type = "text/plain"
                             putExtra(
                                 Intent.EXTRA_TEXT,
-                                "Ras4.Code — клиент opencode для Android: https://github.com/ras4ek/Ras4-code",
+                                "NedoCode — клиент opencode для Android: https://github.com/username456555/NedoCode",
                             )
                         }
                         context.startActivity(Intent.createChooser(send, null))

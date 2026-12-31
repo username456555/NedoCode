@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds the release apk and signs it with Ras4.Code's own key (keys/, kept out of git).
+# Builds the release apk and signs it with NedoCode's own key (keys/, kept out of git).
 # Phone makers' scanners treat apks signed with public debug keys as viruses.
 set -e
 here=$(cd "$(dirname "$0")" && pwd)
@@ -10,9 +10,9 @@ cd "$here"
 "$gradle" -q :app:assembleRelease
 version=$(grep -o 'versionName = "[^"]*"' app/build.gradle.kts | cut -d'"' -f2)
 mkdir -p out
-apk="out/Ras4.Code-$version.apk"
+apk="out/NedoCode-$version.apk"
 cp app/build/outputs/apk/release/app-release-unsigned.apk "$apk"
-pass=$(cat keys/ras4.pass)
+pass=$(cat keys/nedocode.pass)
 java -jar "${SIGNER:-$HOME/tools/uber-apk-signer.jar}" -a "$apk" --allowResign --overwrite \
-    --ks keys/ras4.p12 --ksAlias ras4 --ksPass "$pass" --ksKeyPass "$pass" > /dev/null
+    --ks keys/nedocode.p12 --ksAlias nedocode --ksPass "$pass" --ksKeyPass "$pass" > /dev/null
 echo "$here/$apk"

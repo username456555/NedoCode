@@ -77,7 +77,7 @@ fun FolderDialog(brain: Brain, close: () -> Unit) {
         )
     }
     var path by remember {
-        mutableStateOf(brain.prefs.folder.takeIf { it.isNotEmpty() && it != phone } ?: "$phone/Ras4.Code")
+        mutableStateOf(brain.prefs.folder.takeIf { it.isNotEmpty() && it != phone } ?: "$phone/NedoCode")
     }
 
     fun askFiles() {

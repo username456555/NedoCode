@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Ras4.Code: code brackets with a neon slash -->
+<!-- NedoCode: geometric N with cyan diagonal and violet terminal cursor -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.86" android:scaleY="0.86">
-        <path android:strokeColor="#FFFFFFFF" android:strokeWidth="6.5" android:strokeLineCap="round" android:strokeLineJoin="round"
-            android:pathData="M41,34 L22,54 L41,74" />
-        <path android:strokeColor="#FFFFFFFF" android:strokeWidth="6.5" android:strokeLineCap="round" android:strokeLineJoin="round"
-            android:pathData="M67,34 L86,54 L67,74" />
-        <path android:strokeColor="#FF5EEAD4" android:strokeWidth="6.5" android:strokeLineCap="round"
-            android:pathData="M62,29 L46,79" />
-    </group>
+    <path android:strokeColor="#FFF8FAFC" android:strokeWidth="9.5" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M34,70 L34,30" />
+    <path android:strokeColor="#FF22D3EE" android:strokeWidth="9.5" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M34,30 L74,70" />
+    <path android:strokeColor="#FFE0E7FF" android:strokeWidth="9.5" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M74,70 L74,30" />
+    <path android:strokeColor="#FFA78BFA" android:strokeWidth="7" android:strokeLineCap="round"
+        android:pathData="M42,82 L66,82" />
 </vector>

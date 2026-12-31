@@ -165,7 +165,7 @@ class TeamTools(private val context: Context) {
         sessions.add(id)
         try {
             val prompt = """
-                Ты — планировщик команды Ras4.Code. Общая цель в проекте ${root.absolutePath}:
+                Ты — планировщик команды NedoCode. Общая цель в проекте ${root.absolutePath}:
                 $goal
 
                 Разбей цель на 2–4 конкретные независимые задачи для параллельных агентов, работающих в одной папке проекта.
@@ -272,7 +272,7 @@ class TeamTools(private val context: Context) {
                                 task.put("status", "running")
                                 saveBoard(board)
                                 val workerPrompt = """
-                                    Ты — один из агентов команды Ras4.Code, работающей параллельно над одним проектом.
+                                    Ты — один из агентов команды NedoCode, работающей параллельно над одним проектом.
                                     Папка проекта: ${root.absolutePath}
                                     Общая цель: $goal
                                     Твоя задача №$number «$title»: ${task.str("task").orEmpty()}
@@ -321,7 +321,7 @@ class TeamTools(private val context: Context) {
                             }.joinToString("\n")
                         }.orEmpty()
                         val reviewPrompt = """
-                            Ты — ревьюер команды Ras4.Code. Общая цель в проекте ${root.absolutePath}:
+                            Ты — ревьюер команды NedoCode. Общая цель в проекте ${root.absolutePath}:
                             $goal
 
                             Отчёты исполнителей:

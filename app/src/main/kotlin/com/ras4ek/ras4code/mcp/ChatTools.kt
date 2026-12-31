@@ -118,8 +118,8 @@ class ChatTools(private val context: Context) {
         ) {
             return McpResult.text(
                 tr(
-                    "Уведомления запрещены: разрешите их Ras4.Code в настройках Android.",
-                    "Notifications are blocked: allow them for Ras4.Code in Android settings.",
+                    "Уведомления запрещены: разрешите их NedoCode в настройках Android.",
+                    "Notifications are blocked: allow them for NedoCode in Android settings.",
                 ),
                 true,
             )
@@ -150,7 +150,7 @@ class ChatTools(private val context: Context) {
         )
         val notification = Notification.Builder(context, channelId)
             .setSmallIcon(android.R.drawable.stat_notify_chat)
-            .setContentTitle(title.ifBlank { "Ras4.Code" })
+            .setContentTitle(title.ifBlank { "NedoCode" })
             .setContentText(text)
             .setStyle(Notification.BigTextStyle().bigText(text))
             .setAutoCancel(true)
@@ -298,7 +298,7 @@ class ChatTools(private val context: Context) {
             toolSchema(
                 listOf("text"),
                 "text" to stringProp(tr("Текст уведомления.", "Notification text.")),
-                "title" to stringProp(tr("Заголовок (по умолчанию Ras4.Code).", "Title (Ras4.Code by default).")),
+                "title" to stringProp(tr("Заголовок (по умолчанию NedoCode).", "Title (NedoCode by default).")),
             ),
         ) { args ->
             val text = args.optString("text").trim()

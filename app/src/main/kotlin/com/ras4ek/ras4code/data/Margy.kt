@@ -90,7 +90,7 @@ class Margy(private val context: Context) {
         }
         c.connectTimeout = 15_000
         c.readTimeout = 30_000
-        c.setRequestProperty("User-Agent", "Ras4.Code")
+        c.setRequestProperty("User-Agent", "NedoCode")
         if (!bearer.isNullOrEmpty()) c.setRequestProperty("Authorization", "Bearer $bearer")
         val payload: ByteArray? = raw ?: body?.toString()?.toByteArray(Charsets.UTF_8)
         if (payload != null) {
@@ -252,7 +252,7 @@ class Margy(private val context: Context) {
                 try {
                     c.connectTimeout = 15_000
                     c.readTimeout = 20_000
-                    c.setRequestProperty("User-Agent", "Ras4.Code")
+                    c.setRequestProperty("User-Agent", "NedoCode")
                     if (c.responseCode !in 200..299) error("HTTP ${c.responseCode}")
                     val temp = File(file.parentFile, file.name + ".tmp")
                     c.inputStream.use { input -> temp.outputStream().use { input.copyTo(it) } }

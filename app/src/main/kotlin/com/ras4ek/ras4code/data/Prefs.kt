@@ -6,7 +6,7 @@ import org.json.JSONObject
 import java.io.File
 
 /**
- * Everything Ras4.Code remembers on its own. Chats, keys and providers stay inside opencode;
+ * Everything NedoCode remembers on its own. Chats, keys and providers stay inside opencode;
  * this file only holds the app's look and personal choices.
  */
 data class Prefs(
