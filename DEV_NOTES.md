@@ -5,7 +5,7 @@
 - **NedoCode** — Android-форк [Ras4.Code](https://github.com/ras4ek/Ras4-code) (Ras4 / ras4ek) вокруг opencode.
 - Репозиторий: `https://github.com/username456555/NedoCode`, ветка `main`.
 - Application ID: `com.nedscode.margyfork`. Namespace пока `com.ras4ek.ras4code` (чтобы не ломать импорты и Kotlin-пакеты).
-- Версия: `1.0.1-nedo` (versionCode 20).
+- Версия: `1.0.2-nedo` (versionCode 21).
 - minSdk 28, compile/target SDK 35, Kotlin 2.1.21 + Compose, Gradle 8.11.1, только arm64-v8a.
 - Права и авторство: оригинал © 2026 Ras4 (ras4ek), MIT; форк сохраняет лицензию и attribution.
 
@@ -30,4 +30,5 @@
 ## Текущее состояние
 
 - Ребрендинг: название, applicationId, строки, ссылки, обновления и иконка.
-- Следующие шаги: собственные функции форка (в планах FPS/refresh-rate помощник с настройкой).
+- Собственная функция: переключатель «Высокая частота обновления» в настройках (`DisplayRefresh.kt`, `Prefs.highRefresh`) — держит лучший режим экрана по `Display.supportedModes` через `preferredDisplayModeId`/`preferredRefreshRate`.
+- Следующие шаги: новые собственные функции форка по запросу.

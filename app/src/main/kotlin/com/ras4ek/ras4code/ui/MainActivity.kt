@@ -22,6 +22,7 @@ import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Surface
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -40,8 +41,11 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
+        DisplayRefresh.apply(this, brain.prefs.highRefresh)
         if (savedInstanceState == null) handleShare(intent)
         setContent {
+            val highRefresh = brain.prefs.highRefresh
+            LaunchedEffect(highRefresh) { DisplayRefresh.apply(this@MainActivity, highRefresh) }
             Ras4Theme(brain.prefs) {
                 val customWall = customWallpaper(brain.prefs)
                 val liveBackdrop = activeBackdrop(brain.prefs)
@@ -62,6 +66,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        DisplayRefresh.apply(this, brain.prefs.highRefresh)
         brain.checkFiles()
         brain.refreshRuntime()
     }

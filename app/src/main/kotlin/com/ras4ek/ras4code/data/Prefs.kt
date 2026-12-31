@@ -29,6 +29,8 @@ data class Prefs(
     /** Control of the phone is on; phone_* tools only exist while it is. */
     val phoneControl: Boolean = false,
     val dynamic: Boolean = false,
+    /** Hold the display on its highest available refresh rate while NedoCode is open. */
+    val highRefresh: Boolean = false,
     /** Where new chats work; empty means the app's own workspace. */
     val folder: String = "",
     /** Run the agent's commands in Alpine once it is installed. */
@@ -53,6 +55,7 @@ data class Prefs(
         "lastSession" to lastSession,
         "phoneControl" to phoneControl,
         "dynamic" to dynamic,
+        "highRefresh" to highRefresh,
         "folder" to folder,
         "linux" to linux,
         "sync" to sync,
@@ -91,6 +94,7 @@ data class Prefs(
                 lastSession = obj.str("lastSession") ?: "",
                 phoneControl = obj.optBoolean("phoneControl", false),
                 dynamic = obj.optBoolean("dynamic", false),
+                highRefresh = obj.optBoolean("highRefresh", false),
                 folder = obj.str("folder") ?: "",
                 linux = obj.optBoolean("linux", true),
                 sync = obj.optBoolean("sync", false),

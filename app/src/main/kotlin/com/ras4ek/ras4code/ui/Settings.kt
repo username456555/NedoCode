@@ -70,6 +70,7 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
     val scope = rememberCoroutineScope()
     val uri = LocalUriHandler.current
     val context = LocalContext.current
+    val maxHz = remember(context) { DisplayRefresh.label(DisplayRefresh.maxRate(context)) }
 
     LaunchedEffect(Unit) {
         rules = withContext(Dispatchers.IO) {
@@ -130,6 +131,43 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
                     Switch(brain.prefs.dynamic, { on -> brain.update { it.copy(dynamic = on) } })
                 }
             }
+
+            // ---- refresh rate -------------------------------------------------
+
+            Section(tr("Частота обновления", "Refresh rate"))
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable { brain.update { it.copy(highRefresh = !it.highRefresh) } }
+                    .padding(horizontal = 24.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(tr("Высокая частота обновления", "High refresh rate"))
+                    Text(
+                        if (brain.prefs.highRefresh) {
+                            tr("Включено · максимум $maxHz Гц", "On · up to $maxHz Hz")
+                        } else {
+                            tr("Выключено · экран до $maxHz Гц", "Off · display up to $maxHz Hz")
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(
+                    brain.prefs.highRefresh,
+                    { on -> brain.update { it.copy(highRefresh = on) } },
+                )
+            }
+            Text(
+                tr(
+                    "Держит максимальную частоту экрана, пока открыт NedoCode. Если телефон всё равно ограничивает частоту, проверьте настройки экрана.",
+                    "Keeps the display at its highest refresh rate while NedoCode is open. If the phone still limits it, check the display settings.",
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
+            )
 
             // ---- own wallpaper ------------------------------------------------
 
