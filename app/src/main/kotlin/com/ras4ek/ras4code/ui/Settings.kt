@@ -1,6 +1,7 @@
 package com.ras4ek.ras4code.ui
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -8,7 +9,9 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,7 +22,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -42,6 +47,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
@@ -67,10 +74,14 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
     var updateOffer by remember { mutableStateOf<Brain.UpdateOffer?>(null) }
     var updateStatus by remember { mutableStateOf<String?>(null) }
     var folderPicker by remember { mutableStateOf(false) }
+    var backupBusy by remember { mutableStateOf(false) }
+    var backupStatus by remember { mutableStateOf<String?>(null) }
+    var pendingBackup by remember { mutableStateOf<Pair<Uri, String>?>(null) }
     val scope = rememberCoroutineScope()
     val uri = LocalUriHandler.current
     val context = LocalContext.current
     val maxHz = remember(context) { DisplayRefresh.label(DisplayRefresh.maxRate(context)) }
+    var accentText by remember(brain.prefs.accent) { mutableStateOf(brain.prefs.accent) }
 
     LaunchedEffect(Unit) {
         rules = withContext(Dispatchers.IO) {
@@ -81,6 +92,25 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
 
     val wallpaperPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { picked ->
         if (picked != null) scope.launch { brain.setWallpaper(picked) }
+    }
+
+    val backupPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { picked ->
+        if (picked != null) {
+            scope.launch {
+                backupBusy = true
+                backupStatus = null
+                runCatching { brain.inspectBackup(picked) }.fold(
+                    onSuccess = { pendingBackup = picked to it },
+                    onFailure = {
+                        backupStatus = tr(
+                            "Не удалось прочитать резервную копию: ${it.message ?: "ошибка"}",
+                            "Couldn't read the backup: ${it.message ?: "error"}",
+                        )
+                    },
+                )
+                backupBusy = false
+            }
+        }
     }
 
     fun pickWallpaper() {
@@ -99,6 +129,8 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
                 Choice("system", tr("Как в системе", "As the system"), tr("Следует настройке телефона", "Follows the phone's setting")),
                 Choice("newyear", tr("Новый год", "New Year"), tr("Сапфировая ночь, золото и огни", "Sapphire night, gold and lights")),
                 Choice("neon", tr("Неон", "Neon"), tr("Розовый и бирюзовый киберпанк", "Pink and cyan cyberpunk")),
+                Choice("signature", tr("Фирменная", "Signature"), tr("Тёмно-синий, бирюза и фиолет — как иконка", "Deep navy, cyan and violet — like the icon")),
+                Choice("emerald", tr("Изумруд", "Emerald"), tr("Лесная зелень, золото и прохладный неон", "Forest green, gold and cool neon")),
             )
             ChoiceGrid(themes) { choice ->
                 ChoiceCard(
@@ -130,6 +162,93 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
                     }
                     Switch(brain.prefs.dynamic, { on -> brain.update { it.copy(dynamic = on) } })
                 }
+            }
+
+            // ---- custom accent -------------------------------------------------
+
+            Section(tr("Свой акцент", "Custom accent"))
+            Text(
+                tr(
+                    "Цвет кнопок, переключателей и выделений. Выберите готовый или введите свой HEX-цвет.",
+                    "Colour of buttons, switches and highlights. Pick a preset or enter your own HEX colour.",
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 2.dp),
+            )
+            val accents = listOf(
+                "#5EEAD4" to tr("Мята", "Mint"),
+                "#22D3EE" to tr("Бирюза", "Cyan"),
+                "#A78BFA" to tr("Фиолет", "Violet"),
+                "#F472B6" to tr("Розовый", "Pink"),
+                "#FBBF24" to tr("Янтарь", "Amber"),
+                "#FB7185" to tr("Коралл", "Coral"),
+                "#A3E635" to tr("Лайм", "Lime"),
+                "#60A5FA" to tr("Синий", "Blue"),
+            )
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                for ((hex, label) in accents) {
+                    val picked = brain.prefs.accent.equals(hex, ignoreCase = true)
+                    Box(
+                        Modifier
+                            .size(42.dp)
+                            .clip(CircleShape)
+                            .background(Color(android.graphics.Color.parseColor(hex)))
+                            .border(
+                                if (picked) 3.dp else 1.dp,
+                                if (picked) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outlineVariant,
+                                CircleShape,
+                            )
+                            .semantics { contentDescription = label }
+                            .clickable { brain.update { current -> current.copy(accent = if (picked) "" else hex) } },
+                    )
+                }
+            }
+            val accentDraft = normalizeAccent(accentText)
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OutlinedTextField(
+                    accentText,
+                    { accentText = it.take(9) },
+                    singleLine = true,
+                    label = { Text(tr("Свой HEX", "Custom HEX")) },
+                    placeholder = { Text("#22D3EE") },
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(
+                    onClick = {
+                        if (accentDraft != null) brain.update { current -> current.copy(accent = accentDraft) }
+                    },
+                    enabled = accentDraft != null,
+                ) { Text(tr("Применить", "Apply")) }
+            }
+            Text(
+                if (brain.prefs.accent.isBlank()) {
+                    tr("Сейчас используется цвет выбранной темы.", "Currently using the selected theme's colour.")
+                } else {
+                    tr("Сейчас выбран свой акцент: ${brain.prefs.accent}", "Custom accent is on: ${brain.prefs.accent}")
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 2.dp),
+            )
+            if (brain.prefs.accent.isNotBlank()) {
+                TextButton(
+                    { brain.update { current -> current.copy(accent = "") } },
+                    Modifier.padding(start = 12.dp),
+                ) { Text(tr("Вернуть цвет темы", "Use theme colour")) }
             }
 
             // ---- refresh rate -------------------------------------------------
@@ -514,6 +633,53 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
                 }
                 OutlinedButton(
                     onClick = {
+                        if (!backupBusy) {
+                            backupBusy = true
+                            backupStatus = null
+                            scope.launch {
+                                runCatching { brain.exportBackup() }.fold(
+                                    onSuccess = { backupStatus = tr("Копия сохранена: $it", "Backup saved: $it") },
+                                    onFailure = {
+                                        backupStatus = tr(
+                                            "Не удалось сохранить копию: ${it.message ?: "ошибка"}",
+                                            "Couldn't save the backup: ${it.message ?: "error"}",
+                                        )
+                                    },
+                                )
+                                backupBusy = false
+                            }
+                        }
+                    },
+                    enabled = !backupBusy,
+                ) {
+                    Text(
+                        if (backupBusy) tr("Работаю с копией…", "Working with backup…")
+                        else tr("Сохранить резервную копию", "Save backup"),
+                    )
+                }
+                OutlinedButton(
+                    onClick = { if (!backupBusy) backupPicker.launch(arrayOf("*/*")) },
+                    enabled = !backupBusy,
+                ) { Text(tr("Восстановить из копии", "Restore from backup")) }
+                Text(
+                    tr(
+                        "Копия содержит настройки, темы, акцент, провайдеров и ключи, правила, память ИИ и обои. В файле есть секреты — храните его в надёжном месте.",
+                        "The backup holds settings, themes, accent, providers and keys, rules, AI memory and wallpaper. It contains secrets — keep the file safe.",
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
+                backupStatus?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    )
+                }
+                OutlinedButton(
+                    onClick = {
                         if (!updateBusy) {
                             updateBusy = true
                             updateStatus = null
@@ -661,6 +827,46 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
         )
     }
 
+    pendingBackup?.let { request ->
+        val backupUri = request.first
+        val summary = request.second
+        AlertDialog(
+            onDismissRequest = { if (!backupBusy) pendingBackup = null },
+            title = { Text(tr("Восстановить настройки?", "Restore settings?")) },
+            text = {
+                Column {
+                    Text(summary)
+                    Spacer(Modifier.height(8.dp))
+                    Text(tr("Текущие настройки, темы и провайдеры будут заменены.", "Current settings, themes and providers will be replaced."))
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !backupBusy,
+                    onClick = {
+                        backupBusy = true
+                        scope.launch {
+                            runCatching { brain.restoreBackup(backupUri) }.fold(
+                                onSuccess = { backupStatus = it },
+                                onFailure = {
+                                    backupStatus = tr(
+                                        "Не удалось восстановить: ${it.message ?: "ошибка"}",
+                                        "Couldn't restore: ${it.message ?: "error"}",
+                                    )
+                                },
+                            )
+                            pendingBackup = null
+                            backupBusy = false
+                        }
+                    },
+                ) { Text(tr("Восстановить", "Restore")) }
+            },
+            dismissButton = {
+                TextButton({ if (!backupBusy) pendingBackup = null }) { Text(tr("Отмена", "Cancel")) }
+            },
+        )
+    }
+
     if (wipeOpen) {
         AlertDialog(
             onDismissRequest = { wipeOpen = false },
@@ -747,6 +953,8 @@ private fun swatchForTheme(v: String): List<Color> = when (v) {
     "system" -> listOf(Color(0xFF0B0F0E), Color(0xFF6B7280), Color(0xFFF7FAF9))
     "newyear" -> listOf(Color(0xFF070A18), Color(0xFF5A1A2E), Color(0xFFFFD166))
     "neon" -> listOf(Color(0xFF08020F), Color(0xFF4A0B45), Color(0xFF00F0FF))
+    "signature" -> listOf(Color(0xFF050814), Color(0xFF22D3EE), Color(0xFFA78BFA))
+    "emerald" -> listOf(Color(0xFF04120D), Color(0xFF34D399), Color(0xFFFBBF24))
     else -> listOf(Color.Gray, Color.DarkGray, Color.White)
 }
 

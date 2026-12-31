@@ -10,6 +10,8 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -129,13 +131,60 @@ private val NeonScheme = darkColorScheme(
     errorContainer = Color(0xFF4A0B1E), onErrorContainer = Color(0xFFFFDAD6),
 )
 
+// NedoCode Signature: deep navy with cyan and violet like the app icon.
+private val SignatureScheme = darkColorScheme(
+    primary = Color(0xFF22D3EE), onPrimary = Color(0xFF002B33),
+    primaryContainer = Color(0xFF0B3B4A), onPrimaryContainer = Color(0xFFB8F4FF),
+    secondary = Color(0xFFA78BFA), secondaryContainer = Color(0xFF2D1B5E), onSecondaryContainer = Color(0xFFE9DDFF),
+    tertiary = Color(0xFFF472B6), tertiaryContainer = Color(0xFF4A1235), onTertiaryContainer = Color(0xFFFFD9EC),
+    background = Color(0xFF050814), onBackground = Color(0xFFE8EDFF),
+    surface = Color(0xFF050814), onSurface = Color(0xFFE8EDFF),
+    surfaceVariant = Color(0xFF1B2440), onSurfaceVariant = Color(0xFFB8C4E6),
+    surfaceContainerLowest = Color(0xFF02040C), surfaceContainerLow = Color(0xFF0A1022),
+    surfaceContainer = Color(0xFF101830), surfaceContainerHigh = Color(0xFF17213F),
+    surfaceContainerHighest = Color(0xFF1F2B50),
+    outline = Color(0xFF4A5A8A), outlineVariant = Color(0xFF222E52),
+    error = Color(0xFFFF8A8A), onError = Color(0xFF3B0000),
+    errorContainer = Color(0xFF4A0B1E), onErrorContainer = Color(0xFFFFDAD6),
+)
+
+// Emerald: deep forest green with mint, gold and cool sky.
+private val EmeraldScheme = darkColorScheme(
+    primary = Color(0xFF34D399), onPrimary = Color(0xFF003824),
+    primaryContainer = Color(0xFF0A4A34), onPrimaryContainer = Color(0xFFB8FFE0),
+    secondary = Color(0xFFFBBF24), secondaryContainer = Color(0xFF4A3600), onSecondaryContainer = Color(0xFFFFE9A8),
+    tertiary = Color(0xFF7DD3FC), tertiaryContainer = Color(0xFF0C3A55), onTertiaryContainer = Color(0xFFBFE9FF),
+    background = Color(0xFF04120D), onBackground = Color(0xFFE4F2EA),
+    surface = Color(0xFF04120D), onSurface = Color(0xFFE4F2EA),
+    surfaceVariant = Color(0xFF19332B), onSurfaceVariant = Color(0xFFB6CCC0),
+    surfaceContainerLowest = Color(0xFF020A07), surfaceContainerLow = Color(0xFF081C14),
+    surfaceContainer = Color(0xFF0D251C), surfaceContainerHigh = Color(0xFF132F25),
+    surfaceContainerHighest = Color(0xFF193B2F),
+    outline = Color(0xFF3E6657), outlineVariant = Color(0xFF214638),
+    error = Color(0xFFFF8A8A), onError = Color(0xFF3B0000),
+    errorContainer = Color(0xFF4A0B1E), onErrorContainer = Color(0xFFFFDAD6),
+)
+
+
+/** Normalises a user-entered accent colour to #RRGGBB, or null when it is not a valid hex colour. */
+fun normalizeAccent(raw: String): String? {
+    val cleaned = raw.trim().removePrefix("#")
+    if (!Regex("^[0-9a-fA-F]{6}$").matches(cleaned)) return null
+    return "#" + cleaned.uppercase()
+}
+
+private fun accentColor(raw: String): Color? {
+    val hex = normalizeAccent(raw) ?: return null
+    return runCatching { Color(android.graphics.Color.parseColor(hex)) }.getOrNull()
+}
+
 /** Picks the theme and lets surfaces go slightly see-through when a live background is behind them. */
 @Composable
 fun Ras4Theme(prefs: Prefs, content: @Composable () -> Unit) {
     val systemDark = isSystemInDarkTheme()
     val dark = when (prefs.theme) {
         "light" -> false
-        "dark", "amoled", "newyear", "neon" -> true
+        "dark", "amoled", "newyear", "neon", "signature", "emerald" -> true
         else -> systemDark
     }
     val context = LocalContext.current
@@ -143,21 +192,35 @@ fun Ras4Theme(prefs: Prefs, content: @Composable () -> Unit) {
         prefs.theme == "amoled" -> AmoledScheme
         prefs.theme == "newyear" -> NewYearScheme
         prefs.theme == "neon" -> NeonScheme
+        prefs.theme == "signature" -> SignatureScheme
+        prefs.theme == "emerald" -> EmeraldScheme
         prefs.dynamic && Build.VERSION.SDK_INT >= 31 ->
             if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         dark -> DarkScheme
         else -> LightScheme
     }
-    val colours = if (activeBackdrop(prefs) == null) {
+    val accent = accentColor(prefs.accent)
+    val themed = if (accent == null) {
         base
     } else {
+        val lightBase = base.background.luminance() > 0.5f
         base.copy(
-            surface = base.surface.copy(alpha = 0.74f),
-            surfaceContainerLowest = base.surfaceContainerLowest.copy(alpha = 0.64f),
-            surfaceContainerLow = base.surfaceContainerLow.copy(alpha = 0.72f),
-            surfaceContainer = base.surfaceContainer.copy(alpha = 0.78f),
-            surfaceContainerHigh = base.surfaceContainerHigh.copy(alpha = 0.84f),
-            surfaceContainerHighest = base.surfaceContainerHighest.copy(alpha = 0.90f),
+            primary = accent,
+            onPrimary = if (accent.luminance() > 0.55f) Color(0xFF001D1A) else Color.White,
+            primaryContainer = if (lightBase) lerp(accent, Color.White, 0.72f) else lerp(accent, Color.Black, 0.55f),
+            onPrimaryContainer = if (lightBase) lerp(accent, Color.Black, 0.75f) else lerp(accent, Color.White, 0.80f),
+        )
+    }
+    val colours = if (activeBackdrop(prefs) == null) {
+        themed
+    } else {
+        themed.copy(
+            surface = themed.surface.copy(alpha = 0.74f),
+            surfaceContainerLowest = themed.surfaceContainerLowest.copy(alpha = 0.64f),
+            surfaceContainerLow = themed.surfaceContainerLow.copy(alpha = 0.72f),
+            surfaceContainer = themed.surfaceContainer.copy(alpha = 0.78f),
+            surfaceContainerHigh = themed.surfaceContainerHigh.copy(alpha = 0.84f),
+            surfaceContainerHighest = themed.surfaceContainerHighest.copy(alpha = 0.90f),
         )
     }
     MaterialTheme(colorScheme = colours, typography = Ras4Typography, content = content)

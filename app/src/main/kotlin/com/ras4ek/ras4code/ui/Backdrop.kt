@@ -48,6 +48,8 @@ fun activeBackdrop(prefs: Prefs): String? {
         "auto" -> when (prefs.theme) {
             "newyear" -> "newyear"
             "neon" -> "neon"
+            "signature" -> "aurora"
+            "emerald" -> "fireflies"
             else -> null
         }
         "none", "" -> null

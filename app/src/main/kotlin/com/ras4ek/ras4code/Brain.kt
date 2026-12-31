@@ -1428,6 +1428,162 @@ class Brain(app: Application) : AndroidViewModel(app) {
         "Downloads/NedoCode/$name"
     }
 
+    // ---- settings backup ----
+
+    private fun saveDownload(name: String, mime: String, bytes: ByteArray) {
+        if (Build.VERSION.SDK_INT >= 29) {
+            val resolver = ctx.contentResolver
+            val values = ContentValues().apply {
+                put(MediaStore.Downloads.DISPLAY_NAME, name)
+                put(MediaStore.Downloads.MIME_TYPE, mime)
+                put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/NedoCode")
+                put(MediaStore.Downloads.IS_PENDING, 1)
+            }
+            val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                ?: error(tr("Хранилище недоступно", "Storage isn't available"))
+            try {
+                resolver.openOutputStream(uri)!!.use { it.write(bytes) }
+                val done = ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }
+                resolver.update(uri, done, null, null)
+            } catch (e: Throwable) {
+                runCatching { resolver.delete(uri, null, null) }
+                throw e
+            }
+        } else {
+            @Suppress("DEPRECATION")
+            val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "NedoCode")
+            if (!dir.isDirectory && !dir.mkdirs()) error(tr("Нет доступа к Downloads", "No access to Downloads"))
+            File(dir, name).writeBytes(bytes)
+        }
+    }
+
+    private fun authFile(): File = File(engine.home, ".local/share/opencode/auth.json")
+
+    /** Packs app settings, providers, keys, rules, memory and wallpaper into one JSON file. */
+    suspend fun exportBackup(): String {
+        val snapshot = prefs
+        val configPath = configFile
+        val rulesPath = rulesFile
+        val memoryPath = memoryFile
+        val authPath = authFile()
+        val wallpaperPath = snapshot.wallpaper
+        val payload = withContext(Dispatchers.IO) {
+            val configText = configPath.takeIf { it.isFile }?.readText().orEmpty()
+            val authText = authPath.takeIf { it.isFile }?.readText().orEmpty()
+            val rulesText = rulesPath.takeIf { it.isFile }?.readText().orEmpty()
+            val memory = memoryPath.takeIf { it.isFile }?.readText().orEmpty()
+            val wallBytes = wallpaperPath.takeIf { it.isNotBlank() }
+                ?.let { File(it) }
+                ?.takeIf { it.isFile }
+                ?.let { file -> runCatching { file.readBytes() }.getOrNull() }
+            val root = JSONObject().apply {
+                put("app", "NedoCode")
+                put("format", 1)
+                put("createdAt", SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date()))
+                put("version", BuildConfig.VERSION_NAME)
+                put("prefs", snapshot.json())
+                if (configText.isNotBlank()) put("opencodeConfig", configText)
+                if (authText.isNotBlank()) put("opencodeAuth", authText)
+                if (rulesText.isNotBlank()) put("rules", rulesText)
+                if (memory.isNotBlank()) put("memory", memory)
+                if (wallBytes != null && wallBytes.isNotEmpty()) {
+                    put("wallpaperBase64", Base64.encodeToString(wallBytes, Base64.NO_WRAP))
+                }
+            }
+            root.toString(2).toByteArray(Charsets.UTF_8)
+        }
+        val stamp = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.US).format(Date())
+        val name = "NedoCode-backup-$stamp.json"
+        withContext(Dispatchers.IO) { saveDownload(name, "application/json", payload) }
+        return "Downloads/NedoCode/$name"
+    }
+
+    private fun readBackupRoot(uri: Uri): JSONObject {
+        val bytes = ctx.contentResolver.openInputStream(uri)?.use { input ->
+            val data = input.readBytes()
+            if (data.size > 12 * 1024 * 1024) error(tr("Файл копии слишком большой", "The backup file is too large"))
+            data
+        } ?: error(tr("Не удалось открыть файл", "Couldn't open the file"))
+        val root = runCatching { JSONObject(String(bytes, Charsets.UTF_8)) }
+            .getOrElse { error(tr("Это не файл резервной копии NedoCode", "This isn't a NedoCode backup file")) }
+        if (root.optString("app") != "NedoCode") {
+            error(tr("Это не файл резервной копии NedoCode", "This isn't a NedoCode backup file"))
+        }
+        if (root.optInt("format", 1) > 1) {
+            error(tr("Копия создана более новой версией NedoCode", "The backup was made by a newer NedoCode version"))
+        }
+        val prefsObj = root.optJSONObject("prefs")
+            ?: error(tr("В копии нет настроек", "The backup has no settings"))
+        runCatching { Prefs.fromJson(prefsObj) }
+            .getOrElse { error(tr("Настройки в копии повреждены", "Settings in the backup are damaged")) }
+        root.optString("opencodeConfig").takeIf { it.isNotBlank() }?.let { config ->
+            runCatching { JSONObject(config.lines().filterNot { it.trimStart().startsWith("//") }.joinToString("\n")) }
+                .getOrElse { error(tr("В копии повреждён opencode.json", "opencode.json in the backup is broken")) }
+        }
+        return root
+    }
+
+    /** Reads a backup file and describes what is inside before the person confirms the restore. */
+    suspend fun inspectBackup(uri: Uri): String {
+        val root = withContext(Dispatchers.IO) { readBackupRoot(uri) }
+        val parts = mutableListOf<String>()
+        if (root.optJSONObject("prefs") != null) parts += tr("настройки, темы и акцент", "settings, themes and accent")
+        if (root.optString("opencodeConfig").isNotBlank()) parts += tr("провайдеры и opencode.json", "providers and opencode.json")
+        if (root.optString("opencodeAuth").isNotBlank()) parts += tr("входы провайдеров", "provider sign-ins")
+        if (root.optString("rules").isNotBlank()) parts += tr("правила AGENTS.md", "AGENTS.md rules")
+        if (root.optString("memory").isNotBlank()) parts += tr("память ИИ", "AI memory")
+        if (root.optString("wallpaperBase64").isNotBlank()) parts += tr("обои", "wallpaper")
+        val created = root.optString("createdAt").takeIf { it.isNotBlank() }
+        val version = root.optString("version").takeIf { it.isNotBlank() }
+        val head = listOfNotNull(created, version?.let { "NedoCode $it" }).joinToString(" · ")
+        return buildString {
+            if (head.isNotBlank()) appendLine(head)
+            append(tr("Содержимое: ", "Contents: ") + parts.joinToString(", "))
+        }
+    }
+
+    /** Replaces app settings and opencode config/auth/rules/memory from a backup file. */
+    suspend fun restoreBackup(uri: Uri): String {
+        val root = withContext(Dispatchers.IO) { readBackupRoot(uri) }
+        val restored = Prefs.fromJson(root.getJSONObject("prefs"))
+        val configText = root.optString("opencodeConfig").takeIf { it.isNotBlank() }
+        val authText = root.optString("opencodeAuth").takeIf { it.isNotBlank() }
+        val rulesText = root.optString("rules").takeIf { it.isNotBlank() }
+        val memoryText = root.optString("memory").takeIf { it.isNotBlank() }
+        val wallB64 = root.optString("wallpaperBase64").takeIf { it.isNotBlank() }
+        val oldWallpaper = prefs.wallpaper
+        val newWallpaper = withContext(Dispatchers.IO) {
+            val wallPath = if (wallB64 != null) {
+                runCatching {
+                    val bytes = Base64.decode(wallB64, Base64.DEFAULT)
+                    val dir = wallpaperDir.apply { mkdirs() }
+                    val out = File(dir, "wall-${System.currentTimeMillis()}.jpg")
+                    out.writeBytes(bytes)
+                    out.absolutePath
+                }.getOrDefault("")
+            } else ""
+            runCatching {
+                engine.config.mkdirs()
+                if (configText != null) configFile.writeText(configText) else configFile.delete()
+                if (authText != null) {
+                    val auth = authFile()
+                    auth.parentFile?.mkdirs()
+                    auth.writeText(authText)
+                } else authFile().delete()
+                if (rulesText != null) rulesFile.writeText(rulesText) else rulesFile.delete()
+                if (memoryText != null) memoryFile.writeText(memoryText) else memoryFile.delete()
+            }.getOrElse {
+                error(tr("Не удалось записать настройки: ${it.message ?: "ошибка"}", "Couldn't write settings: ${it.message ?: "error"}"))
+            }
+            wallPath
+        }
+        update { restored.copy(wallpaper = newWallpaper) }
+        if (oldWallpaper.isNotBlank() && oldWallpaper != newWallpaper) deleteOwnWallpaper(oldWallpaper, keep = newWallpaper)
+        refreshPrompt()
+        if (configText != null || authText != null) restart() else reload()
+        return tr("Настройки восстановлены. Провайдеры и opencode перезапускаются…", "Settings restored. Providers and opencode are restarting…")
+    }
+
     /** What the model is told about NedoCode, kept apart from the person's own AGENTS.md. */
     private fun writePrompt() {
         promptFile.parentFile?.mkdirs()

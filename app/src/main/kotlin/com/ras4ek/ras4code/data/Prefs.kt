@@ -18,6 +18,8 @@ data class Prefs(
     /** Thinking level picked per model ref; empty means the model's own default. */
     val variants: Map<String, String> = emptyMap(),
     val theme: String = "amoled",
+    /** Optional custom accent colour in #RRGGBB; empty follows the chosen theme. */
+    val accent: String = "",
     /** Built-in live background: auto, none, aurora, neon, newyear, stars or ocean. */
     val background: String = "auto",
     /** Optional picture from the gallery used as the chat background (copied into app files). */
@@ -49,6 +51,7 @@ data class Prefs(
         "pinned" to JSONArray(pinned),
         "variants" to JSONObject().apply { for ((key, value) in variants) put(key, value) },
         "theme" to theme,
+        "accent" to accent,
         "background" to background,
         "wallpaper" to wallpaper,
         "wallpaperEffect" to wallpaperEffect,
@@ -68,10 +71,7 @@ data class Prefs(
 
         private fun file(context: Context) = File(context.filesDir, FILE_NAME)
 
-        fun load(context: Context): Prefs {
-            val disk = file(context)
-            val obj = if (disk.isFile) runCatching { JSONObject(disk.readText()) }.getOrNull() else null
-            if (obj == null) return Prefs()
+        fun fromJson(obj: JSONObject): Prefs {
             val loadedVariants = obj.optJSONObject("variants")?.let { map ->
                 val result = LinkedHashMap<String, String>()
                 val keys = map.keys()
@@ -88,6 +88,7 @@ data class Prefs(
                 pinned = obj.optJSONArray("pinned").strings(),
                 variants = loadedVariants,
                 theme = obj.str("theme") ?: "amoled",
+                accent = obj.str("accent") ?: "",
                 background = obj.str("background") ?: "auto",
                 wallpaper = obj.str("wallpaper") ?: "",
                 wallpaperEffect = obj.str("wallpaperEffect") ?: "auto",
@@ -101,6 +102,12 @@ data class Prefs(
                 localContext = obj.optInt("localContext", 16384),
                 localTools = obj.optBoolean("localTools", false),
             )
+        }
+
+        fun load(context: Context): Prefs {
+            val disk = file(context)
+            val obj = if (disk.isFile) runCatching { JSONObject(disk.readText()) }.getOrNull() else null
+            return if (obj == null) Prefs() else fromJson(obj)
         }
 
         fun save(context: Context, prefs: Prefs) {
