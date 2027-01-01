@@ -43,8 +43,10 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.ras4ek.ras4code.R
+import com.ras4ek.ras4code.data.Prefs
 import com.ras4ek.ras4code.tr
 import java.io.File
+import java.util.Calendar
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -142,9 +144,15 @@ class PhoneService : AccessibilityService() {
 
     private fun addHud() {
         if (hud != null) return
-        val ink = Color.parseColor("#E8ECEB")
-        val dim = Color.parseColor("#9BA3A8")
-        val mint = Color.parseColor("#5EEAD4")
+        val prefs = runCatching { Prefs.load(this) }.getOrNull()
+        val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+        val lightTheme = when {
+            prefs?.autoTheme == true -> hour in 7..18
+            else -> prefs?.theme != "dark"
+        }
+        val ink = if (lightTheme) Color.parseColor("#151D1B") else Color.parseColor("#E8ECEB")
+        val dim = if (lightTheme) Color.parseColor("#4B5A56") else Color.parseColor("#B7C4C0")
+        val mint = if (lightTheme) Color.parseColor("#0F766E") else Color.parseColor("#5EEAD4")
         val titleView = TextView(this).apply {
             textSize = 11f
             setTypeface(typeface, Typeface.BOLD)
@@ -175,8 +183,13 @@ class PhoneService : AccessibilityService() {
             setPadding(dp(14), dp(10), dp(14), dp(11))
             background = GradientDrawable().apply {
                 cornerRadius = dp(20).toFloat()
-                setColor(Color.argb(236, 20, 21, 24))
-                setStroke(dp(1), Color.argb(64, 94, 234, 212))
+                if (lightTheme) {
+                    setColor(Color.argb(246, 250, 252, 251))
+                    setStroke(dp(1), Color.argb(90, 15, 118, 110))
+                } else {
+                    setColor(Color.argb(242, 24, 30, 28))
+                    setStroke(dp(1), Color.argb(80, 94, 234, 212))
+                }
             }
             elevation = dp(6).toFloat()
             addView(titleView)

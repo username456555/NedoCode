@@ -5,7 +5,7 @@
 - **NedoCode** — Android-форк [Ras4.Code](https://github.com/ras4ek/Ras4-code) (Ras4 / ras4ek) вокруг opencode.
 - Репозиторий: `https://github.com/username456555/NedoCode`, ветка `main`.
 - Application ID: `com.nedscode.margyfork`. Namespace пока `com.ras4ek.ras4code` (чтобы не ломать импорты и Kotlin-пакеты).
-- Версия: `1.1.0-nedo` (versionCode 30).
+- Версия: `1.1.1-nedo` (versionCode 31).
 - minSdk 28, compile/target SDK 35, Kotlin 2.1.21 + Compose, Gradle 8.11.1, только arm64-v8a.
 - Права и авторство: оригинал © 2026 Ras4 (ras4ek), MIT; форк сохраняет лицензию и attribution.
 
@@ -41,4 +41,5 @@
 - 1.0.9: мини-обновление для проверки автообновления и дельта-патча от 1.0.8. В настройках под кнопкой «Проверить обновления» показывается установленная версия (`BuildConfig.VERSION_NAME`). Установка обновления переведена на PackageInstaller-сессию (`UpdateInstaller.install` + `UpdateInstallReceiver`, подтверждение Android через STATUS_PENDING_USER_ACTION) вместо ACTION_VIEW FileProvider; ошибки установки и статус теперь показываются в `updateStatus` в настройках и Toast. Release notes в workflow на русском.
 - 1.0.10: проверочное мини-обновление от 1.0.9 (дельта bsdiff + установка через PackageInstaller). Подпись версии в настройках дополнена «мини-обновления и ночная установка».
 - 1.1.0: обновлён HUD управления телефоном. Кнопка «Забрать управление» перенесена в верхнюю часть экрана по центру (под статус-бар/камеру). Внизу экрана появилась компактная полупрозрачная панель HUD со статусом агента, последними рассуждениями (с длительностью «Думал N с») и сообщением; панель не перехватывает касания, скрывается на скриншотах. Данные поставляет `phone/PhoneHud.kt` из `Brain.publishPhoneHud()` (обновляется на дельтах текста/рассуждений и смене busy). Экран разрешения (ConsentActivity) не менялся.
+- 1.1.1: HUD стал светлым в светлой теме (адаптивные цвета панели/текста по `Prefs.theme` и autoTheme). Фоновая работа: `Brain` теперь один на процесс (`Ras4App.brain`), MainActivity берёт его оттуда — SSE-поток и обновления HUD продолжаются при уходе из приложения и пересоздании Activity; `EngineService` держит PARTIAL_WAKE_LOCK пока агент работает и поднимает Brain при старте сервиса. В манифест добавлен WAKE_LOCK.
 - Следующие шаги: новые собственные функции форка по запросу.

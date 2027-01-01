@@ -10,6 +10,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
 import com.ras4ek.ras4code.R
 import com.ras4ek.ras4code.Ras4App
 import com.ras4ek.ras4code.tr
@@ -51,13 +52,18 @@ class EngineService : Service() {
             startForeground(NOTIFICATION_ID, notification)
         }
         val app = application as? Ras4App
-        if (app != null && !app.engine.running) {
-            worker.launch {
-                runCatching { app.engine.start() }
-                if (app.engine.running) {
-                    runCatching {
-                        getSystemService(NotificationManager::class.java)
-                            .notify(NOTIFICATION_ID, buildNotification(this@EngineService, working))
+        updateWakeLock(this, working)
+        if (app != null) {
+            // Make sure the process-wide brain is alive so streaming continues after returning from background.
+            runCatching { app.brain }
+            if (!app.engine.running) {
+                worker.launch {
+                    runCatching { app.engine.start() }
+                    if (app.engine.running) {
+                        runCatching {
+                            getSystemService(NotificationManager::class.java)
+                                .notify(NOTIFICATION_ID, buildNotification(this@EngineService, working))
+                        }
                     }
                 }
             }
@@ -67,6 +73,7 @@ class EngineService : Service() {
 
     override fun onDestroy() {
         on = false
+        updateWakeLock(this, false)
         worker.cancel()
         super.onDestroy()
     }
@@ -76,6 +83,25 @@ class EngineService : Service() {
         @Volatile private var working = false
         @Volatile private var appVisible = true
         @Volatile private var alertPosted = false
+        @Volatile private var wakeLock: PowerManager.WakeLock? = null
+
+        /** Keeps the CPU awake while the model is answering in the background or with the screen off. */
+        private fun updateWakeLock(context: Context, hold: Boolean) {
+            runCatching {
+                if (hold) {
+                    val manager = context.getSystemService(PowerManager::class.java)
+                    var lock = wakeLock
+                    if (lock == null) {
+                        lock = manager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "NedoCode:agent")
+                        lock.setReferenceCounted(false)
+                        wakeLock = lock
+                    }
+                    if (!lock.isHeld) lock.acquire(6 * 60 * 60 * 1000L)
+                } else {
+                    wakeLock?.let { if (it.isHeld) it.release() }
+                }
+            }
+        }
 
         private fun ensureWorkChannel(context: Context) {
             if (Build.VERSION.SDK_INT >= 26) {
@@ -180,6 +206,7 @@ class EngineService : Service() {
         fun setBusy(context: Context, busy: Boolean) {
             val changed = working != busy
             working = busy
+            updateWakeLock(context, busy)
             if (!on && busy) start(context)
             if (on && changed) {
                 runCatching {
@@ -197,6 +224,7 @@ class EngineService : Service() {
             on = false
             working = false
             alertPosted = false
+            updateWakeLock(context, false)
             runCatching {
                 context.getSystemService(NotificationManager::class.java).cancel(ALERT_NOTIFICATION_ID)
             }

@@ -11,7 +11,6 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -37,6 +36,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Density
 import androidx.lifecycle.lifecycleScope
 import com.ras4ek.ras4code.Brain
+import com.ras4ek.ras4code.Ras4App
 import com.ras4ek.ras4code.engine.EngineService
 import com.ras4ek.ras4code.update.UpdateScheduler
 import kotlinx.coroutines.delay
@@ -45,7 +45,7 @@ import java.util.Calendar
 
 /** The single screen of NedoCode: one activity, Compose screens, live wallpapers behind them. */
 class MainActivity : ComponentActivity() {
-    private val brain: Brain by viewModels()
+    private val brain: Brain get() = (application as Ras4App).brain
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
