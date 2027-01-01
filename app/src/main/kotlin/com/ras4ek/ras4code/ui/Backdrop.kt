@@ -45,14 +45,7 @@ fun customWallpaper(prefs: Prefs): String? =
 fun activeBackdrop(prefs: Prefs): String? {
     if (customWallpaper(prefs) != null) return "custom"
     return when (prefs.background) {
-        "auto" -> when (prefs.theme) {
-            "newyear" -> "newyear"
-            "neon" -> "neon"
-            "signature" -> "aurora"
-            "emerald" -> "fireflies"
-            else -> null
-        }
-        "none", "" -> null
+        "none", "", "auto" -> null
         "aurora", "neon", "newyear", "stars", "sunset", "ocean", "sakura", "fireflies" -> prefs.background
         else -> null
     }

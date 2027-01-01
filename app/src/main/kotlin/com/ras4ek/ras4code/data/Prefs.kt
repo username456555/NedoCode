@@ -17,11 +17,11 @@ data class Prefs(
     val pinned: List<String> = emptyList(),
     /** Thinking level picked per model ref; empty means the model's own default. */
     val variants: Map<String, String> = emptyMap(),
-    val theme: String = "amoled",
+    val theme: String = "dark",
     /** Optional custom accent colour in #RRGGBB; empty follows the chosen theme. */
     val accent: String = "",
-    /** Built-in live background: auto, none, aurora, neon, newyear, stars or ocean. */
-    val background: String = "auto",
+    /** Built-in live background: none, aurora, neon, newyear, stars, sunset, ocean, sakura or fireflies. */
+    val background: String = "none",
     /** Optional picture from the gallery used as the chat background (copied into app files). */
     val wallpaper: String = "",
     /** What moves over a custom wallpaper: auto, none, snow, stars, bokeh or rain. */
@@ -105,9 +105,9 @@ data class Prefs(
                 recent = obj.optJSONArray("recent").strings(),
                 pinned = obj.optJSONArray("pinned").strings(),
                 variants = loadedVariants,
-                theme = obj.str("theme") ?: "amoled",
+                theme = if (obj.str("theme") == "light") "light" else "dark",
                 accent = obj.str("accent") ?: "",
-                background = obj.str("background") ?: "auto",
+                background = (obj.str("background") ?: "none").let { if (it == "auto" || it == "") "none" else it },
                 wallpaper = obj.str("wallpaper") ?: "",
                 wallpaperEffect = obj.str("wallpaperEffect") ?: "auto",
                 lastSession = obj.str("lastSession") ?: "",

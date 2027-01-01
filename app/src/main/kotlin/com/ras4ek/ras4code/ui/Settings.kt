@@ -141,14 +141,8 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
 
             Section(tr("Оформление", "Look"))
             val themes = listOf(
-                Choice("amoled", "AMOLED", tr("Чёрный фон, экономит батарею", "True black, saves battery")),
-                Choice("dark", tr("Тёмная", "Dark"), tr("Глубокий графит и мятный акцент", "Deep graphite and mint accent")),
                 Choice("light", tr("Светлая", "Light"), tr("Светлый фон и бирюзовый акцент", "Light background and teal accent")),
-                Choice("system", tr("Как в системе", "As the system"), tr("Следует настройке телефона", "Follows the phone's setting")),
-                Choice("newyear", tr("Новый год", "New Year"), tr("Сапфировая ночь, золото и огни", "Sapphire night, gold and lights")),
-                Choice("neon", tr("Неон", "Neon"), tr("Розовый и бирюзовый киберпанк", "Pink and cyan cyberpunk")),
-                Choice("signature", tr("Фирменная", "Signature"), tr("Тёмно-синий, бирюза и фиолет — как иконка", "Deep navy, cyan and violet — like the icon")),
-                Choice("emerald", tr("Изумруд", "Emerald"), tr("Лесная зелень, золото и прохладный неон", "Forest green, gold and cool neon")),
+                Choice("dark", tr("Тёмная", "Dark"), tr("Глубокий графит и мятный акцент", "Deep graphite and mint accent")),
             )
             ChoiceGrid(themes) { choice ->
                 ChoiceCard(
@@ -171,8 +165,8 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
                         Text(tr("Цвета обоев", "Wallpaper colours"))
                         Text(
                             tr(
-                                "Акцент из обоев (кроме AMOLED, «Новый год» и «Неон»)",
-                                "Accent from wallpaper (except AMOLED, New Year and Neon)",
+                                "Акцент из обоев телефона",
+                                "Accent from the phone's wallpaper",
                             ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -561,7 +555,6 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 2.dp),
             )
             val backgrounds = listOf(
-                Choice("auto", tr("Авто", "Auto"), tr("По теме: у «Новый год» и «Неон» свои", "Follows the theme: New Year and Neon bring their own")),
                 Choice("none", tr("Без обоев", "No background"), tr("Спокойный однотонный фон", "Calm solid background")),
                 Choice("aurora", tr("Аврора", "Aurora"), tr("Плавные волны света", "Slow waves of light")),
                 Choice("sunset", tr("Закат", "Sunset"), tr("Тёплое небо, облака и вода", "Warm sky, clouds and water")),
@@ -1266,15 +1259,8 @@ private fun ChoiceCard(label: String, sub: String, swatch: List<Color>, selected
 }
 
 private fun swatchForTheme(v: String): List<Color> = when (v) {
-    "amoled" -> listOf(Color(0xFF000000), Color(0xFF11302C), Color(0xFF5EEAD4))
-    "dark" -> listOf(Color(0xFF0B0F0E), Color(0xFF202725), Color(0xFF5EEAD4))
     "light" -> listOf(Color(0xFFF7FAF9), Color(0xFFDFE5E3), Color(0xFF0F766E))
-    "system" -> listOf(Color(0xFF0B0F0E), Color(0xFF6B7280), Color(0xFFF7FAF9))
-    "newyear" -> listOf(Color(0xFF070A18), Color(0xFF5A1A2E), Color(0xFFFFD166))
-    "neon" -> listOf(Color(0xFF08020F), Color(0xFF4A0B45), Color(0xFF00F0FF))
-    "signature" -> listOf(Color(0xFF050814), Color(0xFF22D3EE), Color(0xFFA78BFA))
-    "emerald" -> listOf(Color(0xFF04120D), Color(0xFF34D399), Color(0xFFFBBF24))
-    else -> listOf(Color.Gray, Color.DarkGray, Color.White)
+    else -> listOf(Color(0xFF0B0F0E), Color(0xFF202725), Color(0xFF5EEAD4))
 }
 
 private fun swatchForBackground(v: String): List<Color> = when (v) {

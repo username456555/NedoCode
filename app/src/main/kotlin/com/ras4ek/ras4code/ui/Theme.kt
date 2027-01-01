@@ -1,7 +1,6 @@
 package com.ras4ek.ras4code.ui
 
 import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -80,92 +79,6 @@ private val DarkScheme = darkColorScheme(
     surfaceContainerHighest = Color(0xFF2A3230),
 )
 
-// Pure #000000 everywhere: AMOLED pixels switch off completely.
-private val AmoledScheme = darkColorScheme(
-    primary = Ras4Accent, onPrimary = Color(0xFF00201C),
-    primaryContainer = Color(0xFF0B3B35), onPrimaryContainer = Color(0xFFB8FFF5),
-    secondary = Color(0xFF9FD8CF), secondaryContainer = Color(0xFF11302C), onSecondaryContainer = Color(0xFFD0F6F0),
-    tertiary = Color(0xFFB9C8FF), tertiaryContainer = Color(0xFF1C2A52), onTertiaryContainer = Color(0xFFDDE4FF),
-    background = Color.Black, onBackground = Color(0xFFE8ECEB),
-    surface = Color.Black, onSurface = Color(0xFFE8ECEB),
-    surfaceVariant = Color(0xFF191B1E), onSurfaceVariant = Color(0xFF9BA3A8),
-    surfaceContainerLowest = Color.Black, surfaceContainerLow = Color(0xFF08090A),
-    surfaceContainer = Color(0xFF0E0F11), surfaceContainerHigh = Color(0xFF141518),
-    surfaceContainerHighest = Color(0xFF1B1C20),
-    outline = Color(0xFF3D4046), outlineVariant = Color(0xFF222428),
-    error = Color(0xFFFF8A8A), onError = Color(0xFF3B0000),
-    errorContainer = Color(0xFF3A1414), onErrorContainer = Color(0xFFFFDAD6),
-)
-
-// New Year: deep sapphire night with gold, coral and mint lights.
-private val NewYearScheme = darkColorScheme(
-    primary = Color(0xFFFFD166), onPrimary = Color(0xFF2A1B00),
-    primaryContainer = Color(0xFF5A3D00), onPrimaryContainer = Color(0xFFFFE9A8),
-    secondary = Color(0xFFFF8FA3), secondaryContainer = Color(0xFF5A1A2E), onSecondaryContainer = Color(0xFFFFD9E0),
-    tertiary = Color(0xFF7CFFCB), tertiaryContainer = Color(0xFF0E4A38), onTertiaryContainer = Color(0xFFB8FFE4),
-    background = Color(0xFF070A18), onBackground = Color(0xFFF2F4FF),
-    surface = Color(0xFF070A18), onSurface = Color(0xFFF2F4FF),
-    surfaceVariant = Color(0xFF2B3354), onSurfaceVariant = Color(0xFFBFC6E4),
-    surfaceContainerLowest = Color(0xFF04060F), surfaceContainerLow = Color(0xFF0D1224),
-    surfaceContainer = Color(0xFF131A32), surfaceContainerHigh = Color(0xFF1B2444),
-    surfaceContainerHighest = Color(0xFF253057),
-    outline = Color(0xFF5A6690), outlineVariant = Color(0xFF2A3458),
-    error = Color(0xFFFF8A8A), onError = Color(0xFF3B0000),
-    errorContainer = Color(0xFF5A1020), onErrorContainer = Color(0xFFFFDAD6),
-)
-
-// Neon: electric cyan and hot pink over deep violet.
-private val NeonScheme = darkColorScheme(
-    primary = Color(0xFF00F0FF), onPrimary = Color(0xFF002B33),
-    primaryContainer = Color(0xFF003840), onPrimaryContainer = Color(0xFFB8FAFF),
-    secondary = Color(0xFFFF6BDA), secondaryContainer = Color(0xFF4A0B45), onSecondaryContainer = Color(0xFFFFD6F7),
-    tertiary = Color(0xFFB26BFF), tertiaryContainer = Color(0xFF321A5C), onTertiaryContainer = Color(0xFFEAD9FF),
-    background = Color(0xFF08020F), onBackground = Color(0xFFF4E9FF),
-    surface = Color(0xFF08020F), onSurface = Color(0xFFF4E9FF),
-    surfaceVariant = Color(0xFF2A1840), onSurfaceVariant = Color(0xFFC9B8E0),
-    surfaceContainerLowest = Color(0xFF0F0619), surfaceContainerLow = Color(0xFF150A22),
-    surfaceContainer = Color(0xFF1D0F30), surfaceContainerHigh = Color(0xFF281542),
-    surfaceContainerHighest = Color(0xFF361D58),
-    outline = Color(0xFF4A2E70), outlineVariant = Color(0xFF2B1843),
-    error = Color(0xFFFF8A8A), onError = Color(0xFF3B0000),
-    errorContainer = Color(0xFF4A0B1E), onErrorContainer = Color(0xFFFFDAD6),
-)
-
-// NedoCode Signature: deep navy with cyan and violet like the app icon.
-private val SignatureScheme = darkColorScheme(
-    primary = Color(0xFF22D3EE), onPrimary = Color(0xFF002B33),
-    primaryContainer = Color(0xFF0B3B4A), onPrimaryContainer = Color(0xFFB8F4FF),
-    secondary = Color(0xFFA78BFA), secondaryContainer = Color(0xFF2D1B5E), onSecondaryContainer = Color(0xFFE9DDFF),
-    tertiary = Color(0xFFF472B6), tertiaryContainer = Color(0xFF4A1235), onTertiaryContainer = Color(0xFFFFD9EC),
-    background = Color(0xFF050814), onBackground = Color(0xFFE8EDFF),
-    surface = Color(0xFF050814), onSurface = Color(0xFFE8EDFF),
-    surfaceVariant = Color(0xFF1B2440), onSurfaceVariant = Color(0xFFB8C4E6),
-    surfaceContainerLowest = Color(0xFF02040C), surfaceContainerLow = Color(0xFF0A1022),
-    surfaceContainer = Color(0xFF101830), surfaceContainerHigh = Color(0xFF17213F),
-    surfaceContainerHighest = Color(0xFF1F2B50),
-    outline = Color(0xFF4A5A8A), outlineVariant = Color(0xFF222E52),
-    error = Color(0xFFFF8A8A), onError = Color(0xFF3B0000),
-    errorContainer = Color(0xFF4A0B1E), onErrorContainer = Color(0xFFFFDAD6),
-)
-
-// Emerald: deep forest green with mint, gold and cool sky.
-private val EmeraldScheme = darkColorScheme(
-    primary = Color(0xFF34D399), onPrimary = Color(0xFF003824),
-    primaryContainer = Color(0xFF0A4A34), onPrimaryContainer = Color(0xFFB8FFE0),
-    secondary = Color(0xFFFBBF24), secondaryContainer = Color(0xFF4A3600), onSecondaryContainer = Color(0xFFFFE9A8),
-    tertiary = Color(0xFF7DD3FC), tertiaryContainer = Color(0xFF0C3A55), onTertiaryContainer = Color(0xFFBFE9FF),
-    background = Color(0xFF04120D), onBackground = Color(0xFFE4F2EA),
-    surface = Color(0xFF04120D), onSurface = Color(0xFFE4F2EA),
-    surfaceVariant = Color(0xFF19332B), onSurfaceVariant = Color(0xFFB6CCC0),
-    surfaceContainerLowest = Color(0xFF020A07), surfaceContainerLow = Color(0xFF081C14),
-    surfaceContainer = Color(0xFF0D251C), surfaceContainerHigh = Color(0xFF132F25),
-    surfaceContainerHighest = Color(0xFF193B2F),
-    outline = Color(0xFF3E6657), outlineVariant = Color(0xFF214638),
-    error = Color(0xFFFF8A8A), onError = Color(0xFF3B0000),
-    errorContainer = Color(0xFF4A0B1E), onErrorContainer = Color(0xFFFFDAD6),
-)
-
-
 /** Normalises a user-entered accent colour to #RRGGBB, or null when it is not a valid hex colour. */
 fun normalizeAccent(raw: String): String? {
     val cleaned = raw.trim().removePrefix("#")
@@ -181,22 +94,12 @@ fun customColor(raw: String): Color? {
 
 private fun accentColor(raw: String): Color? = customColor(raw)
 
-/** Picks the theme and lets surfaces go slightly see-through when a live background is behind them. */
+/** Picks the light or dark theme and keeps cards and sheets readable over a live background. */
 @Composable
 fun Ras4Theme(prefs: Prefs, content: @Composable () -> Unit) {
-    val systemDark = isSystemInDarkTheme()
-    val dark = when (prefs.theme) {
-        "light" -> false
-        "dark", "amoled", "newyear", "neon", "signature", "emerald" -> true
-        else -> systemDark
-    }
+    val dark = prefs.theme != "light"
     val context = LocalContext.current
     val base = when {
-        prefs.theme == "amoled" -> AmoledScheme
-        prefs.theme == "newyear" -> NewYearScheme
-        prefs.theme == "neon" -> NeonScheme
-        prefs.theme == "signature" -> SignatureScheme
-        prefs.theme == "emerald" -> EmeraldScheme
         prefs.dynamic && Build.VERSION.SDK_INT >= 31 ->
             if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         dark -> DarkScheme
@@ -218,12 +121,12 @@ fun Ras4Theme(prefs: Prefs, content: @Composable () -> Unit) {
         themed
     } else {
         themed.copy(
-            surface = themed.surface.copy(alpha = 0.74f),
-            surfaceContainerLowest = themed.surfaceContainerLowest.copy(alpha = 0.64f),
-            surfaceContainerLow = themed.surfaceContainerLow.copy(alpha = 0.72f),
-            surfaceContainer = themed.surfaceContainer.copy(alpha = 0.78f),
-            surfaceContainerHigh = themed.surfaceContainerHigh.copy(alpha = 0.84f),
-            surfaceContainerHighest = themed.surfaceContainerHighest.copy(alpha = 0.90f),
+            surface = themed.surface.copy(alpha = 0.94f),
+            surfaceContainerLowest = themed.surfaceContainerLowest.copy(alpha = 0.90f),
+            surfaceContainerLow = themed.surfaceContainerLow.copy(alpha = 0.93f),
+            surfaceContainer = themed.surfaceContainer.copy(alpha = 0.95f),
+            surfaceContainerHigh = themed.surfaceContainerHigh.copy(alpha = 0.97f),
+            surfaceContainerHighest = themed.surfaceContainerHighest.copy(alpha = 0.98f),
         )
     }
     MaterialTheme(colorScheme = colours, typography = Ras4Typography, content = content)

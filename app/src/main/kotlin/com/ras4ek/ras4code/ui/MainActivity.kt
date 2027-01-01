@@ -79,7 +79,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
             val shown = if (prefs.autoTheme) {
-                prefs.copy(theme = if (hourState.value in 7..18) "light" else "amoled")
+                prefs.copy(theme = if (hourState.value in 7..18) "light" else "dark")
             } else {
                 prefs
             }
