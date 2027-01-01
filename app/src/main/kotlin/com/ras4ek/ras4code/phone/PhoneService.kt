@@ -150,55 +150,55 @@ class PhoneService : AccessibilityService() {
             prefs?.autoTheme == true -> hour in 7..18
             else -> prefs?.theme != "dark"
         }
-        val ink = if (lightTheme) Color.parseColor("#151D1B") else Color.parseColor("#E8ECEB")
-        val dim = if (lightTheme) Color.parseColor("#4B5A56") else Color.parseColor("#B7C4C0")
-        val mint = if (lightTheme) Color.parseColor("#0F766E") else Color.parseColor("#5EEAD4")
+        val ink = if (lightTheme) Color.argb(217, 21, 29, 27) else Color.argb(217, 232, 236, 235)
+        val dim = if (lightTheme) Color.argb(166, 75, 90, 86) else Color.argb(166, 183, 196, 192)
+        val mint = if (lightTheme) Color.argb(204, 15, 118, 110) else Color.argb(204, 94, 234, 212)
         val titleView = TextView(this).apply {
-            textSize = 11f
+            textSize = 10f
             setTypeface(typeface, Typeface.BOLD)
             setTextColor(mint)
         }
         val reasonLabelView = TextView(this).apply {
-            textSize = 11f
+            textSize = 10f
             setTextColor(dim)
-            setPadding(0, dp(5), 0, 0)
+            setPadding(0, dp(4), 0, 0)
         }
         val reasonView = TextView(this).apply {
-            textSize = 12f
+            textSize = 11f
             setTextColor(dim)
-            setLineSpacing(0f, 1.1f)
-            maxLines = 2
+            setLineSpacing(0f, 1.08f)
+            maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
         }
         val messageView = TextView(this).apply {
-            textSize = 13f
+            textSize = 12f
             setTextColor(ink)
-            setLineSpacing(0f, 1.12f)
-            maxLines = 3
+            setLineSpacing(0f, 1.1f)
+            maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
-            setPadding(0, dp(4), 0, 0)
+            setPadding(0, dp(3), 0, 0)
         }
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(10), dp(14), dp(11))
+            setPadding(dp(11), dp(7), dp(11), dp(8))
             background = GradientDrawable().apply {
-                cornerRadius = dp(20).toFloat()
+                cornerRadius = dp(16).toFloat()
                 if (lightTheme) {
-                    setColor(Color.argb(246, 250, 252, 251))
-                    setStroke(dp(1), Color.argb(90, 15, 118, 110))
+                    setColor(Color.argb(188, 250, 252, 251))
+                    setStroke(dp(1), Color.argb(64, 15, 118, 110))
                 } else {
-                    setColor(Color.argb(242, 24, 30, 28))
-                    setStroke(dp(1), Color.argb(80, 94, 234, 212))
+                    setColor(Color.argb(172, 24, 30, 28))
+                    setStroke(dp(1), Color.argb(58, 94, 234, 212))
                 }
             }
-            elevation = dp(6).toFloat()
+            elevation = dp(3).toFloat()
             addView(titleView)
             addView(reasonLabelView)
             addView(reasonView)
             addView(messageView)
         }
         val params = WindowManager.LayoutParams(
-            (resources.displayMetrics.widthPixels - dp(24)).coerceAtLeast(dp(200)),
+            (resources.displayMetrics.widthPixels * 0.78f).toInt().coerceAtLeast(dp(200)),
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
@@ -209,7 +209,7 @@ class PhoneService : AccessibilityService() {
         ).apply {
             gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
             x = 0
-            y = systemBarHeight("navigation_bar_height", 20) + dp(10)
+            y = systemBarHeight("navigation_bar_height", 20) + dp(6)
         }
         runCatching {
             getSystemService(WindowManager::class.java).addView(panel, params)
