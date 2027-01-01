@@ -5,7 +5,7 @@
 - **NedoCode** — Android-форк [Ras4.Code](https://github.com/ras4ek/Ras4-code) (Ras4 / ras4ek) вокруг opencode.
 - Репозиторий: `https://github.com/username456555/NedoCode`, ветка `main`.
 - Application ID: `com.nedscode.margyfork`. Namespace пока `com.ras4ek.ras4code` (чтобы не ломать импорты и Kotlin-пакеты).
-- Версия: `1.0.7-nedo` (versionCode 26).
+- Версия: `1.0.8-nedo` (versionCode 27).
 - minSdk 28, compile/target SDK 35, Kotlin 2.1.21 + Compose, Gradle 8.11.1, только arm64-v8a.
 - Права и авторство: оригинал © 2026 Ras4 (ras4ek), MIT; форк сохраняет лицензию и attribution.
 
@@ -37,4 +37,5 @@
 - 1.0.5: уведомления о фоновой работе агента. EngineService.setAppVisible из MainActivity.onStart/onStop; канал agent_alerts (IMPORTANCE_DEFAULT), отдельное уведомление ID 2: «Агент работает в фоне» при уходе из приложения/выключении экрана, обновляется на «Агент закончил работу» по завершении, отменяется при возврате в приложение.
 - 1.0.6: запрос разрешения POST_NOTIFICATIONS на Android 13+ при первом запуске (SharedPreferences-флаг notif_asked, requestPermissions 1001 в MainActivity.onCreate).
 - 1.0.7: удалены лишние темы (AMOLED, системная, «Новый год», «Неон», «Фирменная», «Изумруд») — остались только «Светлая» и «Тёмная» плюс живые обои; фон «Авто» убран (нормализуется в `none`). В `Theme.kt` убраны старые схемы, а при активных живых обоях альфы поверхностей подняты до 0.90–0.98, чтобы карточки, диалоги и нижние шторки не просвечивали.
+- 1.0.8: автообновление и дельта-обновления. `update/UpdateInfo.kt` (модель релиза + WorkManager Data), `UpdateInstaller.kt` (скачивание, SHA-256, дельта через bsdiff с откатом на полный APK), `ApkDelta.kt` (BSDIF40 bspatch на Kotlin + commons-compress bzip2), `UpdateWorker.kt` (WorkManager на 02:00 с constr NetworkType.CONNECTED + уведомление канала updates), `ui/UpdateDialog.kt` (Material 3 окно с fade/scale и кнопками «Обновить сейчас», «Установить ночью», «Напомнить позже»). Brain: autoCheckUpdate с snooze/last_check, updateNow/updateTonight/checkUpdateManual; MainActivity: onResume авто-проверка и обработка EXTRA_INSTALL_APK. Workflow: bsdiff против предыдущего релиза, ассеты NedoCode.apk + update.json + NedoCode-delta.patch.
 - Следующие шаги: новые собственные функции форка по запросу.

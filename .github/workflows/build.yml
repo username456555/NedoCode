@@ -74,11 +74,75 @@ jobs:
           "$BT/apksigner" verify --print-certs out/NedoCode.apk | head -5
           ls -lh out/
 
+      - name: Build delta patch and update manifest (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq bsdiff
+          REPO="${{ github.repository }}"
+          NEW_TAG="$GITHUB_REF_NAME"
+          PREV_TAG=$(gh release list --repo "$REPO" --limit 30 --json tagName --jq '.[].tagName' | grep -vx "$NEW_TAG" | head -n1 || true)
+          echo "Previous release: ${PREV_TAG:-none}"
+          APK_SHA=$(sha256sum out/NedoCode.apk | awk '{print $1}')
+          APK_SIZE=$(stat -c%s out/NedoCode.apk)
+          NEW_NAME=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts | head -n1)
+          NEW_CODE=$(grep -oP 'versionCode\s*=\s*\K[0-9]+' app/build.gradle.kts | head -n1)
+          PATCH_NAME=""
+          PATCH_SHA=""
+          PATCH_SIZE=0
+          PREV_NAME=""
+          PREV_CODE=0
+          if [ -n "$PREV_TAG" ]; then
+            curl -fsSL -o out/prev.apk "https://github.com/$REPO/releases/download/$PREV_TAG/NedoCode.apk" || true
+            curl -fsSL -o /tmp/prev-gradle.kts "https://raw.githubusercontent.com/$REPO/$PREV_TAG/app/build.gradle.kts" || true
+            if [ -f /tmp/prev-gradle.kts ]; then
+              PREV_NAME=$(grep -oP 'versionName\s*=\s*"\K[^"]+' /tmp/prev-gradle.kts | head -n1 || true)
+              PREV_CODE=$(grep -oP 'versionCode\s*=\s*\K[0-9]+' /tmp/prev-gradle.kts | head -n1 || true)
+            fi
+            if [ -s out/prev.apk ] && [ -n "$PREV_CODE" ]; then
+              echo "Making delta from $PREV_TAG ($PREV_CODE) to $NEW_TAG ($NEW_CODE)"
+              if bsdiff out/prev.apk out/NedoCode.apk out/NedoCode-delta.patch; then
+                PATCH_NAME="NedoCode-delta.patch"
+                PATCH_SHA=$(sha256sum out/NedoCode-delta.patch | awk '{print $1}')
+                PATCH_SIZE=$(stat -c%s out/NedoCode-delta.patch)
+                echo "Patch size: $PATCH_SIZE bytes"
+              else
+                echo "bsdiff failed, publishing full APK only"
+                rm -f out/NedoCode-delta.patch
+              fi
+            fi
+          fi
+          python3 - "$NEW_NAME" "$NEW_CODE" "$APK_SHA" "$APK_SIZE" "$PREV_NAME" "$PREV_CODE" "$PATCH_NAME" "$PATCH_SHA" "$PATCH_SIZE" <<'PY'
+          import json, sys
+          new_name, new_code, apk_sha, apk_size, prev_name, prev_code, patch_name, patch_sha, patch_size = sys.argv[1:10]
+          doc = {
+              "version": new_name,
+              "versionCode": int(new_code),
+              "apk": "NedoCode.apk",
+              "apkSha256": apk_sha,
+              "apkSize": int(apk_size),
+              "fromVersion": prev_name,
+              "fromVersionCode": int(prev_code) if prev_code else 0,
+              "patch": patch_name or None,
+              "patchSha256": patch_sha or None,
+              "patchSize": int(patch_size or 0),
+          }
+          with open("out/update.json", "w") as f:
+              json.dump(doc, f, indent=2)
+          PY
+          cat out/update.json
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: NedoCode-apk
-          path: out/NedoCode.apk
+          path: |
+            out/NedoCode.apk
+            out/update.json
+            out/NedoCode-delta.patch
           if-no-files-found: error
 
       - name: Publish GitHub release (tags only)
@@ -86,6 +150,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" out/NedoCode.apk \
+          set -e
+          FILES=(out/NedoCode.apk out/update.json)
+          if [ -f out/NedoCode-delta.patch ]; then FILES+=(out/NedoCode-delta.patch); fi
+          gh release create "$GITHUB_REF_NAME" "${FILES[@]}" \
             --title "NedoCode $GITHUB_REF_NAME" \
-            --notes "APK attached. Signed with the same key as previous builds, so it installs over older versions. The app can check this release in Settings → Check for updates."
+            --notes "APK and delta patch attached. Signed with the same key as previous builds, so it installs over older versions. The app checks this release automatically and supports mini delta updates plus night installs."

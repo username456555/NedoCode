@@ -9,9 +9,12 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
+import android.os.Handler
+import android.os.Looper
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.provider.Settings
+import android.widget.Toast
 import androidx.core.content.FileProvider
 import android.util.Base64
 import androidx.compose.runtime.getValue
@@ -46,6 +49,9 @@ import com.ras4ek.ras4code.engine.ShellResult
 import com.ras4ek.ras4code.phone.PhoneControl
 import com.ras4ek.ras4code.phone.PhoneService
 import com.ras4ek.ras4code.phone.PhoneTools
+import com.ras4ek.ras4code.update.UpdateInfo
+import com.ras4ek.ras4code.update.UpdateInstaller
+import com.ras4ek.ras4code.update.UpdateScheduler
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -1233,10 +1239,23 @@ class Brain(app: Application) : AndroidViewModel(app) {
 
     // ---- in-app update from GitHub releases ----
 
-    class UpdateOffer(val version: String, val url: String, val notes: String)
+    /** A newer release waiting for the person's answer. */
+    var updateOffer by mutableStateOf<UpdateInfo?>(null)
+        private set
+    var updateBusy by mutableStateOf(false)
+        private set
+    var updateChecking by mutableStateOf(false)
+        private set
+    var updateProgress by mutableStateOf<Float?>(null)
+        private set
+    var updateStatus by mutableStateOf<String?>(null)
+        private set
+
+    private val updaterPrefs get() = ctx.getSharedPreferences("nedocode_updater", 0)
+    private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
 
     private fun versionParts(raw: String): List<Int> =
-        Regex("\\d+").findAll(raw).map { it.value.toIntOrNull() ?: 0 }.take(3).toList()
+        Regex("[0-9]+").findAll(raw).map { it.value.toIntOrNull() ?: 0 }.take(3).toList()
 
     private fun isNewerVersion(remote: String, current: String): Boolean {
         val a = versionParts(remote)
@@ -1249,60 +1268,176 @@ class Brain(app: Application) : AndroidViewModel(app) {
         return false
     }
 
-    /** Looks at the latest GitHub release; null means this build is up to date. */
-    suspend fun checkUpdate(): UpdateOffer? = withContext(Dispatchers.IO) {
-        val conn = (URL("https://api.github.com/repos/username456555/NedoCode/releases/latest").openConnection() as HttpURLConnection)
+    private fun httpText(url: String, accept: String = "application/vnd.github+json"): String {
+        val conn = (URL(url).openConnection() as HttpURLConnection)
         conn.connectTimeout = 15_000
         conn.readTimeout = 20_000
-        conn.setRequestProperty("Accept", "application/vnd.github+json")
+        conn.instanceFollowRedirects = true
+        conn.setRequestProperty("Accept", accept)
         conn.setRequestProperty("User-Agent", "NedoCode")
         try {
-            if (conn.responseCode != 200) error(tr("GitHub ответил ${conn.responseCode}", "GitHub answered ${conn.responseCode}"))
-            val o = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
-            val tag = o.optString("tag_name").trim().removePrefix("v")
-            if (tag.isEmpty() || !isNewerVersion(tag, BuildConfig.VERSION_NAME)) return@withContext null
-            val assets = o.optJSONArray("assets")
-            val apk = (0 until (assets?.length() ?: 0))
-                .mapNotNull { assets?.optJSONObject(it) }
-                .firstOrNull { it.optString("name").endsWith(".apk", ignoreCase = true) }
-                ?: error(tr("В последнем релизе нет APK", "The latest release has no APK"))
-            UpdateOffer(tag, apk.optString("browser_download_url"), o.optString("body").take(500))
+            if (conn.responseCode != 200) {
+                error(tr("Сервер ответил ${conn.responseCode}", "Server answered ${conn.responseCode}"))
+            }
+            return conn.inputStream.bufferedReader().use { it.readText() }
         } finally {
             conn.disconnect()
         }
     }
 
-    suspend fun downloadUpdate(offer: UpdateOffer): String = withContext(Dispatchers.IO) {
-        val target = File(ctx.cacheDir, "NedoCode-update-${offer.version}.apk")
-        runCatching { target.delete() }
-        val conn = (URL(offer.url).openConnection() as HttpURLConnection)
-        conn.connectTimeout = 20_000
-        conn.readTimeout = 120_000
-        conn.instanceFollowRedirects = true
-        conn.setRequestProperty("Accept", "application/octet-stream")
-        conn.setRequestProperty("User-Agent", "NedoCode")
-        try {
-            if (conn.responseCode != 200) error(tr("Не удалось скачать APK: HTTP ${conn.responseCode}", "Couldn't download APK: HTTP ${conn.responseCode}"))
-            var total = 0L
-            conn.inputStream.use { input ->
-                target.outputStream().use { output ->
-                    val buf = ByteArray(64 * 1024)
-                    while (true) {
-                        val n = input.read(buf)
-                        if (n < 0) break
-                        total += n
-                        if (total > 300L * 1024 * 1024) error(tr("APK слишком большой", "The APK is too big"))
-                        output.write(buf, 0, n)
-                    }
+    /** Looks at the latest GitHub release; null means this build is up to date. */
+    suspend fun checkUpdate(): UpdateInfo? = withContext(Dispatchers.IO) {
+        val release = JSONObject(httpText("https://api.github.com/repos/username456555/NedoCode/releases/latest"))
+        val tag = release.optString("tag_name").trim().removePrefix("v")
+        if (tag.isEmpty() || !isNewerVersion(tag, BuildConfig.VERSION_NAME)) return@withContext null
+        val assets = release.optJSONArray("assets")
+        val list = (0 until (assets?.length() ?: 0)).mapNotNull { assets?.optJSONObject(it) }
+        val apk = list.firstOrNull { it.optString("name").endsWith(".apk", ignoreCase = true) }
+            ?: error(tr("В последнем релизе нет APK", "The latest release has no APK"))
+        val manifest = list.firstOrNull { it.optString("name") == "update.json" }
+        val meta = manifest?.let {
+            runCatching {
+                JSONObject(httpText(it.optString("browser_download_url"), "application/octet-stream"))
+            }.getOrNull()
+        }
+        val patchName = meta?.optString("patch").orEmpty()
+        val patchAsset = if (patchName.isNotBlank()) {
+            list.firstOrNull { it.optString("name") == patchName }
+        } else {
+            null
+        }
+        val fromCode = meta?.optInt("fromVersionCode", 0) ?: 0
+        UpdateInfo(
+            version = tag,
+            notes = release.optString("body").take(700),
+            apkUrl = apk.optString("browser_download_url"),
+            apkSha256 = meta?.optString("apkSha256").orEmpty(),
+            apkSize = meta?.optLong("apkSize", 0L) ?: 0L,
+            patchUrl = patchAsset
+                ?.takeIf { fromCode == BuildConfig.VERSION_CODE }
+                ?.optString("browser_download_url")
+                ?.takeIf { it.isNotBlank() },
+            patchSha256 = meta?.optString("patchSha256").orEmpty(),
+            patchSize = meta?.optLong("patchSize", 0L) ?: 0L,
+            fromVersionCode = fromCode,
+            fromVersion = meta?.optString("fromVersion").orEmpty(),
+        )
+    }
+
+    /** Quiet daily check when the app comes to the foreground; only prompts while online. */
+    fun autoCheckUpdate() {
+        if (updateChecking || updateBusy || updateOffer != null) return
+        val sp = updaterPrefs
+        val now = System.currentTimeMillis()
+        if (now < sp.getLong("snoozed_until", 0L)) return
+        if (now < sp.getLong("night_until", 0L)) return
+        if (now - sp.getLong("last_check", 0L) < 20L * 60L * 60L * 1000L) return
+        if (now - sp.getLong("last_try", 0L) < 5L * 60L * 1000L) return
+        sp.edit().putLong("last_try", now).apply()
+        viewModelScope.launch {
+            updateChecking = true
+            runCatching { checkUpdate() }.onSuccess { offer ->
+                sp.edit().putLong("last_check", System.currentTimeMillis()).apply()
+                if (offer != null) {
+                    updateStatus = null
+                    updateOffer = offer
                 }
             }
-        } catch (e: Throwable) {
-            runCatching { target.delete() }
-            throw e
-        } finally {
-            conn.disconnect()
+            updateChecking = false
         }
-        target.absolutePath
+    }
+
+    fun checkUpdateManual() {
+        if (updateChecking) return
+        viewModelScope.launch {
+            updateChecking = true
+            updateStatus = null
+            runCatching { checkUpdate() }.fold(
+                onSuccess = { offer ->
+                    updaterPrefs.edit().putLong("last_check", System.currentTimeMillis()).apply()
+                    if (offer == null) {
+                        updateStatus = tr("Установлена последняя версия.", "You have the latest version.")
+                    } else {
+                        updateStatus = null
+                        updateOffer = offer
+                    }
+                },
+                onFailure = {
+                    updateStatus = tr(
+                        "Не удалось проверить обновления: ${it.message ?: "ошибка"}",
+                        "Couldn't check for updates: ${it.message ?: "error"}",
+                    )
+                },
+            )
+            updateChecking = false
+        }
+    }
+
+    fun dismissUpdate() {
+        if (updateBusy) return
+        updateOffer = null
+        updateStatus = null
+        updaterPrefs.edit()
+            .putLong("snoozed_until", System.currentTimeMillis() + 24L * 60L * 60L * 1000L)
+            .apply()
+    }
+
+    /** Downloads the update now (delta patch when possible) and opens Android's installer. */
+    fun updateNow() {
+        val offer = updateOffer ?: return
+        if (updateBusy) return
+        updateBusy = true
+        updateProgress = 0f
+        updateStatus = null
+        viewModelScope.launch {
+            var lastPct = -1
+            val progress: (Float) -> Unit = { value ->
+                val pct = (value.coerceIn(0f, 1f) * 100).toInt()
+                if (pct != lastPct) {
+                    lastPct = pct
+                    mainHandler.post { updateProgress = value.coerceIn(0f, 1f) }
+                }
+            }
+            runCatching {
+                withContext(Dispatchers.IO) { UpdateInstaller.downloadAndPrepare(ctx, offer, progress) }
+            }.fold(
+                onSuccess = { file ->
+                    updaterPrefs.edit().putLong("last_check", System.currentTimeMillis()).apply()
+                    updateBusy = false
+                    updateProgress = null
+                    updateOffer = null
+                    updateStatus = tr("Обновление скачано, открываю установщик…", "Update downloaded, opening the installer…")
+                    installUpdate(file.absolutePath)
+                },
+                onFailure = { err ->
+                    updateBusy = false
+                    updateProgress = null
+                    updateStatus = tr(
+                        "Не удалось скачать обновление: ${err.message ?: "ошибка"}",
+                        "Couldn't download the update: ${err.message ?: "error"}",
+                    )
+                },
+            )
+        }
+    }
+
+    /** Schedules the download for ~02:00 with WorkManager; runs when the internet is available. */
+    fun updateTonight() {
+        val offer = updateOffer ?: return
+        if (updateBusy) return
+        val delay = UpdateScheduler.delayToNight()
+        UpdateScheduler.schedule(ctx, offer, delay)
+        updateOffer = null
+        updateStatus = null
+        updaterPrefs.edit().putLong("night_until", System.currentTimeMillis() + delay + 12L * 60L * 60L * 1000L).apply()
+        Toast.makeText(
+            ctx,
+            tr(
+                "Обновление установится ночью, когда появится интернет",
+                "The update will run at night when the internet is available",
+            ),
+            Toast.LENGTH_LONG,
+        ).show()
     }
 
     /** Opens Android's installer for a downloaded update APK. */

@@ -75,9 +75,6 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
     var wipeOpen by remember { mutableStateOf(false) }
     var exportingLogs by remember { mutableStateOf(false) }
     var logStatus by remember { mutableStateOf<String?>(null) }
-    var updateBusy by remember { mutableStateOf(false) }
-    var updateOffer by remember { mutableStateOf<Brain.UpdateOffer?>(null) }
-    var updateStatus by remember { mutableStateOf<String?>(null) }
     var folderPicker by remember { mutableStateOf(false) }
     var backupBusy by remember { mutableStateOf(false) }
     var backupStatus by remember { mutableStateOf<String?>(null) }
@@ -872,38 +869,15 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
                     )
                 }
                 OutlinedButton(
-                    onClick = {
-                        if (!updateBusy) {
-                            updateBusy = true
-                            updateStatus = null
-                            scope.launch {
-                                runCatching { brain.checkUpdate() }.fold(
-                                    onSuccess = { offer ->
-                                        if (offer == null) {
-                                            updateStatus = tr("Установлена последняя версия.", "You have the latest version.")
-                                        } else {
-                                            updateOffer = offer
-                                        }
-                                    },
-                                    onFailure = {
-                                        updateStatus = tr(
-                                            "Не удалось проверить обновления: ${it.message ?: "ошибка"}",
-                                            "Couldn't check for updates: ${it.message ?: "error"}",
-                                        )
-                                    },
-                                )
-                                updateBusy = false
-                            }
-                        }
-                    },
-                    enabled = !updateBusy,
+                    onClick = { brain.checkUpdateManual() },
+                    enabled = !brain.updateChecking && !brain.updateBusy,
                 ) {
                     Text(
-                        if (updateBusy && updateOffer == null) tr("Проверяю обновления…", "Checking for updates…")
+                        if (brain.updateChecking) tr("Проверяю обновления…", "Checking for updates…")
                         else tr("Проверить обновления", "Check for updates"),
                     )
                 }
-                updateStatus?.let {
+                brain.updateStatus?.let {
                     Text(
                         it,
                         style = MaterialTheme.typography.bodySmall,
@@ -971,53 +945,6 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
             }
             Spacer(Modifier.height(32.dp))
         }
-    }
-
-    updateOffer?.let { offer ->
-        AlertDialog(
-            onDismissRequest = { if (!updateBusy) updateOffer = null },
-            title = { Text(tr("Доступна версия ${offer.version}", "Version ${offer.version} is available")) },
-            text = {
-                Column {
-                    Text(tr("Сейчас установлена ${BuildConfig.VERSION_NAME}.", "You have ${BuildConfig.VERSION_NAME}."))
-                    if (offer.notes.isNotBlank()) {
-                        Spacer(Modifier.height(8.dp))
-                        Text(offer.notes)
-                    }
-                    if (updateBusy) {
-                        Spacer(Modifier.height(8.dp))
-                        Text(tr("Скачиваю APK…", "Downloading APK…"))
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    enabled = !updateBusy,
-                    onClick = {
-                        updateBusy = true
-                        scope.launch {
-                            runCatching { brain.downloadUpdate(offer) }.fold(
-                                onSuccess = { path ->
-                                    updateOffer = null
-                                    updateStatus = tr("APK скачан, открываю установщик…", "APK downloaded, opening the installer…")
-                                    brain.installUpdate(path)
-                                },
-                                onFailure = {
-                                    updateStatus = tr(
-                                        "Не удалось скачать: ${it.message ?: "ошибка"}",
-                                        "Couldn't download: ${it.message ?: "error"}",
-                                    )
-                                },
-                            )
-                            updateBusy = false
-                        }
-                    },
-                ) { Text(tr("Скачать и установить", "Download and install")) }
-            },
-            dismissButton = {
-                TextButton({ if (!updateBusy) updateOffer = null }) { Text(tr("Позже", "Later")) }
-            },
-        )
     }
 
     if (exportDialog) {

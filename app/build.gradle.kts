@@ -12,8 +12,8 @@ android {
         applicationId = "com.nedscode.margyfork"
         minSdk = 28
         targetSdk = 35
-        versionCode = 26
-        versionName = "1.0.7-nedo"
+        versionCode = 27
+        versionName = "1.0.8-nedo"
         ndk { abiFilters += "arm64-v8a" }
     }
 
@@ -58,4 +58,6 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    implementation("androidx.work:work-runtime-ktx:2.10.0")
+    implementation("org.apache.commons:commons-compress:1.27.1")
 }

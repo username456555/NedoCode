@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.Density
 import androidx.lifecycle.lifecycleScope
 import com.ras4ek.ras4code.Brain
 import com.ras4ek.ras4code.engine.EngineService
+import com.ras4ek.ras4code.update.UpdateScheduler
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Calendar
@@ -62,7 +63,10 @@ class MainActivity : ComponentActivity() {
             }
         }
         DisplayRefresh.apply(this, brain.prefs.highRefresh)
-        if (savedInstanceState == null) handleShare(intent)
+        if (savedInstanceState == null) {
+            handleShare(intent)
+            handleInstall(intent)
+        }
         setContent {
             val prefs = brain.prefs
             val highRefresh = prefs.highRefresh
@@ -129,11 +133,20 @@ class MainActivity : ComponentActivity() {
         DisplayRefresh.apply(this, brain.prefs.highRefresh)
         brain.checkFiles()
         brain.refreshRuntime()
+        brain.autoCheckUpdate()
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleShare(intent)
+        handleInstall(intent)
+    }
+
+    /** Called when the ready-update notification opens the app. */
+    private fun handleInstall(intent: Intent?) {
+        val path = intent?.getStringExtra(UpdateScheduler.EXTRA_INSTALL_APK) ?: return
+        intent.removeExtra(UpdateScheduler.EXTRA_INSTALL_APK)
+        brain.installUpdate(path)
     }
 
     /** Text or files shared from another app land in a fresh chat's composer. */
@@ -186,25 +199,28 @@ private fun AppRoot(brain: Brain) {
     BackHandler(top != null) { brain.screens.removeAt(brain.screens.lastIndex) }
     BackHandler(top == null && drawer.isOpen) { scope.launch { drawer.close() } }
 
-    AnimatedContent(top, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "screen") { screen ->
-        val back: () -> Unit = { if (brain.screens.isNotEmpty()) brain.screens.removeAt(brain.screens.lastIndex) }
-        when {
-            screen == null -> ModalNavigationDrawer(
-                drawerState = drawer,
-                drawerContent = { Drawer(brain) { scope.launch { drawer.close() } } },
-            ) {
-                ChatScreen(brain, openDrawer = { scope.launch { drawer.open() } })
+    Box(Modifier.fillMaxSize()) {
+        AnimatedContent(top, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "screen") { screen ->
+            val back: () -> Unit = { if (brain.screens.isNotEmpty()) brain.screens.removeAt(brain.screens.lastIndex) }
+            when {
+                screen == null -> ModalNavigationDrawer(
+                    drawerState = drawer,
+                    drawerContent = { Drawer(brain) { scope.launch { drawer.close() } } },
+                ) {
+                    ChatScreen(brain, openDrawer = { scope.launch { drawer.open() } })
+                }
+                screen == "providers" -> ProvidersScreen(brain, back)
+                screen.startsWith("provider:") -> ProviderScreen(brain, screen.removePrefix("provider:"), back)
+                screen == "config" -> ConfigScreen(brain, back)
+                screen == "settings" -> SettingsScreen(brain, back)
+                screen == "limits" -> LimitsScreen(brain, back)
+                screen == "tools" -> ToolsScreen(brain, back)
+                screen == "linux" -> LinuxScreen(brain, back)
+                screen == "account" -> AccountScreen(brain, back)
+                screen == "local" -> LocalScreen(brain, back)
+                screen == "custom" -> CustomProviderScreen(brain, back)
             }
-            screen == "providers" -> ProvidersScreen(brain, back)
-            screen.startsWith("provider:") -> ProviderScreen(brain, screen.removePrefix("provider:"), back)
-            screen == "config" -> ConfigScreen(brain, back)
-            screen == "settings" -> SettingsScreen(brain, back)
-            screen == "limits" -> LimitsScreen(brain, back)
-            screen == "tools" -> ToolsScreen(brain, back)
-            screen == "linux" -> LinuxScreen(brain, back)
-            screen == "account" -> AccountScreen(brain, back)
-            screen == "local" -> LocalScreen(brain, back)
-            screen == "custom" -> CustomProviderScreen(brain, back)
         }
+        UpdateDialog(brain)
     }
 }
