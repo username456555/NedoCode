@@ -178,7 +178,6 @@ fun ChatScreen(brain: Brain, openDrawer: () -> Unit) {
     val pinnedMessages = pinnedIds.mapNotNull { pinnedId ->
         shown.firstOrNull { it.id == pinnedId && it.role != "idle" }
     }
-    val pinnedSession = id != null && id in brain.prefs.pinned
     fun jumpTo(messageId: String) {
         val target = reversed.indexOfFirst { it.id == messageId }
         if (target < 0) return
@@ -253,13 +252,6 @@ fun ChatScreen(brain: Brain, openDrawer: () -> Unit) {
                 }
             },
             actions = {
-                IconButton({ id?.let { brain.togglePin(it) } }, enabled = id != null) {
-                    Icon(
-                        Icons.Outlined.PushPin,
-                        if (pinnedSession) tr("Открепить чат", "Unpin chat") else tr("Закрепить чат", "Pin chat"),
-                        tint = if (pinnedSession) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
                 IconButton({ brain.openSession(null) }, enabled = id != null) {
                     Icon(Icons.Outlined.EditNote, tr("Новый чат", "New chat"))
                 }

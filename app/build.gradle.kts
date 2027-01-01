@@ -12,8 +12,8 @@ android {
         applicationId = "com.nedscode.margyfork"
         minSdk = 28
         targetSdk = 35
-        versionCode = 36
-        versionName = "1.1.6-nedo"
+        versionCode = 37
+        versionName = "1.1.7-nedo"
         ndk { abiFilters += "arm64-v8a" }
     }
 
