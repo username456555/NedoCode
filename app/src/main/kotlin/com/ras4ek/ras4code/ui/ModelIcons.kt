@@ -29,6 +29,7 @@ private data class ModelBrand(
 )
 
 private val modelBrands: Map<String, ModelBrand> = mapOf(
+    "opencode" to ModelBrand("OpenCode", Color(0xFF18181B), icon = R.drawable.ic_model_opencode),
     "deepseek" to ModelBrand("DeepSeek", Color(0xFF4D6BFE), icon = R.drawable.ic_model_deepseek),
     "openai" to ModelBrand("OpenAI", Color(0xFF10A37F), icon = R.drawable.ic_model_openai),
     "claude" to ModelBrand("Claude", Color(0xFFD97757), icon = R.drawable.ic_model_claude),
@@ -113,6 +114,7 @@ private fun brandKey(provider: String, id: String, name: String): String? {
     }
     if (fromModel != null) return fromModel
     return when {
+        p.contains("opencode") || p.contains("console") -> "opencode"
         p.contains("deepseek") -> "deepseek"
         p.contains("anthropic") || p.contains("claude") -> "anthropic"
         p.contains("openai") || p.contains("codex") -> "openai"
@@ -160,7 +162,8 @@ fun ModelBadge(
     modifier: Modifier = Modifier,
 ) {
     val brand = remember(provider, id, name) { brandKey(provider, id, name)?.let { modelBrands[it] } }
-    val color = brand?.color ?: fallbackPalette[(provider.ifBlank { name }.hashCode() and 0x7fffffff) % fallbackPalette.size]
+    val seed = name.trim().ifBlank { provider.ifBlank { id } }
+    val color = brand?.color ?: fallbackPalette[(seed.hashCode() and 0x7fffffff) % fallbackPalette.size]
     val ink = brand?.ink ?: Color.White
     val icon = brand?.icon
     val accessibility = brand?.label ?: label.ifBlank { provider }
@@ -182,7 +185,7 @@ fun ModelBadge(
             )
         } else {
             Text(
-                accessibility.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?",
+                seed.firstOrNull()?.uppercaseChar()?.toString() ?: "?",
                 color = ink,
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
