@@ -1,6 +1,8 @@
 package com.ras4ek.ras4code.ui
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -50,6 +52,15 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            val ask = getSharedPreferences("nedocode", MODE_PRIVATE)
+            if (!ask.getBoolean("notif_asked", false)) {
+                ask.edit().putBoolean("notif_asked", true).apply()
+                requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1001)
+            }
+        }
         DisplayRefresh.apply(this, brain.prefs.highRefresh)
         if (savedInstanceState == null) handleShare(intent)
         setContent {

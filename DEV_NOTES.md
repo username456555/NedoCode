@@ -5,7 +5,7 @@
 - **NedoCode** — Android-форк [Ras4.Code](https://github.com/ras4ek/Ras4-code) (Ras4 / ras4ek) вокруг opencode.
 - Репозиторий: `https://github.com/username456555/NedoCode`, ветка `main`.
 - Application ID: `com.nedscode.margyfork`. Namespace пока `com.ras4ek.ras4code` (чтобы не ломать импорты и Kotlin-пакеты).
-- Версия: `1.0.5-nedo` (versionCode 24).
+- Версия: `1.0.6-nedo` (versionCode 25).
 - minSdk 28, compile/target SDK 35, Kotlin 2.1.21 + Compose, Gradle 8.11.1, только arm64-v8a.
 - Права и авторство: оригинал © 2026 Ras4 (ras4ek), MIT; форк сохраняет лицензию и attribution.
 
@@ -35,4 +35,5 @@
 - Резервная копия (`Brain.exportBackup`/`inspectBackup`/`restoreBackup`): JSON в `Downloads/NedoCode` с prefs, opencode.json, auth.json, AGENTS.md, памятью ИИ и обоями; импорт через системный выбор файла с подтверждением.
 - 1.0.4: размер текста (Prefs.fontScale, масштаб через LocalDensity в MainActivity, слайдер 80–140%), «Не гасить экран» (Prefs.keepAwake + keepScreenOn в MainActivity), тема по расписанию (Prefs.autoTheme, 7–19 светлая / ночью AMOLED), свои быстрые промпты (Prefs.quickPrompts, кнопка ⚡ в Composer), свой цвет сообщений (Prefs.bubbleColor, customColor в Theme.kt), авторезервная копия раз в сутки (Prefs.autoBackup, Brain.maybeAutoBackup + NedoCode-auto-backup.json), пароль на копию (AES-GCM/PBKDF2, Brain.BackupLocked, диалоги пароля в Settings).
 - 1.0.5: уведомления о фоновой работе агента. EngineService.setAppVisible из MainActivity.onStart/onStop; канал agent_alerts (IMPORTANCE_DEFAULT), отдельное уведомление ID 2: «Агент работает в фоне» при уходе из приложения/выключении экрана, обновляется на «Агент закончил работу» по завершении, отменяется при возврате в приложение.
+- 1.0.6: запрос разрешения POST_NOTIFICATIONS на Android 13+ при первом запуске (SharedPreferences-флаг notif_asked, requestPermissions 1001 в MainActivity.onCreate).
 - Следующие шаги: новые собственные функции форка по запросу.
