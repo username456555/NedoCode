@@ -47,6 +47,7 @@ import com.ras4ek.ras4code.engine.Linux
 import com.ras4ek.ras4code.engine.Local
 import com.ras4ek.ras4code.engine.ShellResult
 import com.ras4ek.ras4code.phone.PhoneControl
+import com.ras4ek.ras4code.phone.PhoneHud
 import com.ras4ek.ras4code.phone.PhoneService
 import com.ras4ek.ras4code.phone.PhoneTools
 import com.ras4ek.ras4code.update.UpdateInfo
@@ -530,12 +531,16 @@ class Brain(app: Application) : AndroidViewModel(app) {
         for (s in list) busy[s.id] = s.busy
         for (id in unread.filter { it !in known }) unread.remove(id)
         updateService()
+        publishPhoneHud()
     }
 
     private suspend fun loadMessages(id: String) {
         val raw = api.get("/api/session/$id/message?limit=200").optJSONArray("data").objects()
         val list = withContext(Dispatchers.IO) { raw.mapNotNull { Message.from(it, ::attachment) }.reversed() }
-        if (open == id) messages = list
+        if (open == id) {
+            messages = list
+            publishPhoneHud()
+        }
     }
 
     /** The file itself when it is still on the phone, else its bytes from opencode written to the cache once. */
@@ -574,6 +579,7 @@ class Brain(app: Application) : AndroidViewModel(app) {
             if (settled && open == id && busy[id] != true) {
                 live.clear()
                 liveOrder = 0
+                publishPhoneHud()
             }
         }
     }
@@ -630,17 +636,20 @@ class Brain(app: Application) : AndroidViewModel(app) {
                 val old = live[key]
                 if (old == null) live[key] = StreamPiece(liveOrder++, delta)
                 else live[key] = old.copy(text = old.text + delta)
+                publishPhoneHud()
                 return
             }
             type == "session.execution.started" && sid != null -> {
                 busy[sid] = true
                 updateService()
+                publishPhoneHud()
             }
             type.startsWith("session.execution.") && sid != null -> {
                 busy[sid] = false
                 if (sid != open && sid !in unread) unread.add(sid)
                 syncSoon()
                 updateService()
+                publishPhoneHud()
                 reloadSessionsSoon()
                 refreshMapSoon()
                 if (sid == open) {
@@ -703,6 +712,25 @@ class Brain(app: Application) : AndroidViewModel(app) {
             )
         }
         return out
+    }
+
+    /** Mirrors the latest agent reasoning and message into the phone-control HUD. */
+    private fun publishPhoneHud() {
+        val last = shown().lastOrNull { it.role == "assistant" }
+        var reasoning = ""
+        var reasoningMs = 0L
+        var message = ""
+        if (last != null) {
+            val thought = last.parts.filterIsInstance<Part.Reasoning>().lastOrNull { it.text.isNotBlank() }
+            if (thought != null) {
+                reasoning = thought.text.trim()
+                reasoningMs = thought.ms
+            }
+            message = last.parts.filterIsInstance<Part.Text>().joinToString("\n") { it.text }.trim()
+            if (message.isEmpty()) message = last.text.trim()
+        }
+        val active = open?.let { busy[it] == true } ?: busy.values.any { it }
+        PhoneHud.update(reasoning, reasoningMs, message, active)
     }
 
     // ---- models ----
@@ -768,6 +796,7 @@ class Brain(app: Application) : AndroidViewModel(app) {
         messages = emptyList()
         live.clear()
         liveOrder = 0
+        publishPhoneHud()
         if (id != null) {
             viewModelScope.launch {
                 guard { loadMessages(id) }
@@ -823,6 +852,7 @@ class Brain(app: Application) : AndroidViewModel(app) {
                     messages = emptyList()
                     live.clear()
                     liveOrder = 0
+                    publishPhoneHud()
                     active = created
                 } else {
                     if (session(active)?.model != m.ref || session(active)?.variant.orEmpty() != variantOf(m)) {
@@ -844,11 +874,13 @@ class Brain(app: Application) : AndroidViewModel(app) {
         val list = JSONArray()
         for (p in files) list.put(jsonOf("uri" to "file://$p", "name" to File(p).name))
         busy[id] = true
+        publishPhoneHud()
         try {
             api.post("/api/session/$id/prompt", jsonOf("text" to text.trim(), "files" to list.takeIf { it.length() > 0 }))
         } catch (e: Exception) {
             busy[id] = false
             updateService()
+            publishPhoneHud()
             throw e
         }
     }
@@ -867,6 +899,7 @@ class Brain(app: Application) : AndroidViewModel(app) {
                 api.post("/api/session/$id/revert/commit")
                 live.clear()
                 liveOrder = 0
+                publishPhoneHud()
                 prompt(id, text, user.files.map { it.path }.filter { File(it).isFile })
                 loadMessages(id)
             }

@@ -38,6 +38,9 @@ import android.view.Gravity
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import android.text.TextUtils
+import android.view.View
+import android.widget.LinearLayout
 import android.widget.TextView
 import com.ras4ek.ras4code.R
 import com.ras4ek.ras4code.tr
@@ -55,6 +58,11 @@ import java.util.concurrent.atomic.AtomicReference
 class PhoneService : AccessibilityService() {
     private val uiHandler = Handler(Looper.getMainLooper())
     private var pill: TextView? = null
+    private var hud: LinearLayout? = null
+    private var hudTitle: TextView? = null
+    private var hudReasonLabel: TextView? = null
+    private var hudReasoning: TextView? = null
+    private var hudMessage: TextView? = null
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -77,12 +85,23 @@ class PhoneService : AccessibilityService() {
         super.onDestroy()
     }
 
-    // ---- floating "take control back" pill --------------------------------
+    // ---- floating HUD: take-back pill + agent thoughts/message -------------
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
+    private fun systemBarHeight(name: String, fallbackDp: Int): Int {
+        val id = resources.getIdentifier(name, "dimen", "android")
+        return if (id > 0) resources.getDimensionPixelSize(id) else dp(fallbackDp)
+    }
+
     private fun refreshPill() {
-        if (WantedIndicator && PhoneControl.active()) addPill() else removePill()
+        if (WantedIndicator && PhoneControl.active()) {
+            addPill()
+            addHud()
+            updateHud()
+        } else {
+            removePill()
+        }
     }
 
     private fun addPill() {
@@ -93,7 +112,7 @@ class PhoneService : AccessibilityService() {
             setTextColor(Color.parseColor("#00201C"))
             textSize = 12f
             setTypeface(typeface, Typeface.BOLD)
-            setPadding(dp(12), dp(7), dp(12), dp(7))
+            setPadding(dp(14), dp(8), dp(14), dp(8))
             background = GradientDrawable().apply {
                 cornerRadius = dp(18).toFloat()
                 setColor(Color.parseColor("#5EEAD4"))
@@ -110,9 +129,9 @@ class PhoneService : AccessibilityService() {
                 WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT,
         ).apply {
-            gravity = Gravity.TOP or Gravity.END
-            x = dp(12)
-            y = dp(72)
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            x = 0
+            y = systemBarHeight("status_bar_height", 28) + dp(6)
         }
         runCatching {
             val manager = getSystemService(WindowManager::class.java)
@@ -121,10 +140,122 @@ class PhoneService : AccessibilityService() {
         }
     }
 
+    private fun addHud() {
+        if (hud != null) return
+        val ink = Color.parseColor("#E8ECEB")
+        val dim = Color.parseColor("#9BA3A8")
+        val mint = Color.parseColor("#5EEAD4")
+        val titleView = TextView(this).apply {
+            textSize = 11f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(mint)
+        }
+        val reasonLabelView = TextView(this).apply {
+            textSize = 11f
+            setTextColor(dim)
+            setPadding(0, dp(5), 0, 0)
+        }
+        val reasonView = TextView(this).apply {
+            textSize = 12f
+            setTextColor(dim)
+            setLineSpacing(0f, 1.1f)
+            maxLines = 2
+            ellipsize = TextUtils.TruncateAt.END
+        }
+        val messageView = TextView(this).apply {
+            textSize = 13f
+            setTextColor(ink)
+            setLineSpacing(0f, 1.12f)
+            maxLines = 3
+            ellipsize = TextUtils.TruncateAt.END
+            setPadding(0, dp(4), 0, 0)
+        }
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(10), dp(14), dp(11))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(20).toFloat()
+                setColor(Color.argb(236, 20, 21, 24))
+                setStroke(dp(1), Color.argb(64, 94, 234, 212))
+            }
+            elevation = dp(6).toFloat()
+            addView(titleView)
+            addView(reasonLabelView)
+            addView(reasonView)
+            addView(messageView)
+        }
+        val params = WindowManager.LayoutParams(
+            (resources.displayMetrics.widthPixels - dp(24)).coerceAtLeast(dp(200)),
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+            PixelFormat.TRANSLUCENT,
+        ).apply {
+            gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+            x = 0
+            y = systemBarHeight("navigation_bar_height", 20) + dp(10)
+        }
+        runCatching {
+            getSystemService(WindowManager::class.java).addView(panel, params)
+            hud = panel
+            hudTitle = titleView
+            hudReasonLabel = reasonLabelView
+            hudReasoning = reasonView
+            hudMessage = messageView
+            updateHud()
+        }
+    }
+
+    private fun updateHud() {
+        val title = hudTitle ?: return
+        val reasoning = PhoneHud.reasoning.trim()
+        val message = PhoneHud.message.trim()
+        val live = PhoneHud.live
+        title.text = if (live) tr("NedoCode · агент работает…", "NedoCode · agent working…")
+            else tr("NedoCode · агент", "NedoCode · agent")
+        if (reasoning.isNotEmpty()) {
+            hudReasonLabel?.visibility = View.VISIBLE
+            hudReasoning?.visibility = View.VISIBLE
+            val sec = PhoneHud.reasoningMs / 1000.0
+            val secText = if (sec >= 10.0) String.format(Locale.US, "%.0f", sec) else String.format(Locale.US, "%.1f", sec)
+            hudReasonLabel?.text = when {
+                live -> tr("💭 Думает…", "💭 Thinking…")
+                PhoneHud.reasoningMs > 0 -> tr("💭 Думал $secText с", "💭 Thought for $secText s")
+                else -> tr("💭 Размышления", "💭 Thoughts")
+            }
+            hudReasoning?.text = reasoning
+        } else {
+            hudReasonLabel?.visibility = View.GONE
+            hudReasoning?.visibility = View.GONE
+        }
+        if (message.isNotEmpty()) {
+            hudMessage?.visibility = View.VISIBLE
+            hudMessage?.text = message
+        } else if (reasoning.isEmpty()) {
+            hudMessage?.visibility = View.VISIBLE
+            hudMessage?.text = if (live) tr("Думает…", "Thinking…") else tr("Управляет телефоном", "Controlling the phone")
+        } else {
+            hudMessage?.visibility = View.GONE
+        }
+    }
+
     private fun removePill() {
-        val view = pill ?: return
-        pill = null
-        runCatching { getSystemService(WindowManager::class.java).removeViewImmediate(view) }
+        val manager = getSystemService(WindowManager::class.java)
+        pill?.let { view ->
+            pill = null
+            runCatching { manager.removeViewImmediate(view) }
+        }
+        hud?.let { view ->
+            hud = null
+            runCatching { manager.removeViewImmediate(view) }
+        }
+        hudTitle = null
+        hudReasonLabel = null
+        hudReasoning = null
+        hudMessage = null
     }
 
     // ---- main-thread bridge -------------------------------------------------
@@ -689,6 +820,16 @@ class PhoneService : AccessibilityService() {
             WantedIndicator = on
             val service = instance ?: return
             val action = { runCatching { service.refreshPill() } }
+            if (Looper.myLooper() == Looper.getMainLooper()) {
+                action()
+            } else {
+                Handler(Looper.getMainLooper()).post { action() }
+            }
+        }
+
+        fun refreshHud() {
+            val service = instance ?: return
+            val action = { runCatching { service.updateHud() } }
             if (Looper.myLooper() == Looper.getMainLooper()) {
                 action()
             } else {
