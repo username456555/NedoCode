@@ -157,4 +157,4 @@ jobs:
           if [ -f out/NedoCode-delta.patch ]; then FILES+=(out/NedoCode-delta.patch); fi
           gh release create "$GITHUB_REF_NAME" "${FILES[@]}" \
             --title "NedoCode $GITHUB_REF_NAME" \
-            --notes "APK and delta patch attached. Signed with the same key as previous builds, so it installs over older versions. The app checks this release automatically and supports mini delta updates plus night installs."
+            --notes "APK и дельта-патч во вложении. Подпись та же, что у прошлых сборок, поэтому ставится поверх старых версий. Приложение само проверяет обновления, поддерживает мини-обновления (bsdiff) и ночную установку."

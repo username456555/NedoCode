@@ -1444,7 +1444,10 @@ class Brain(app: Application) : AndroidViewModel(app) {
     fun installUpdate(path: String) {
         val file = File(path)
         if (!file.isFile) {
-            notice = tr("Файл обновления не найден", "The update file isn't there")
+            val msg = tr("Файл обновления не найден", "The update file isn't there")
+            notice = msg
+            updateStatus = msg
+            Toast.makeText(ctx, msg, Toast.LENGTH_LONG).show()
             return
         }
         if (Build.VERSION.SDK_INT >= 26 && !ctx.packageManager.canRequestPackageInstalls()) {
@@ -1454,20 +1457,22 @@ class Brain(app: Application) : AndroidViewModel(app) {
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 )
             }
-            notice = tr(
-                "Разрешите NedoCode установку приложений и нажмите «Установить» ещё раз.",
-                "Allow NedoCode to install apps, then press the update button again.",
+            val msg = tr(
+                "Разрешите NedoCode установку приложений, затем в Настройках снова нажмите «Проверить обновления» → «Обновить сейчас».",
+                "Allow NedoCode to install apps, then in Settings tap \"Check for updates\" → \"Update now\" again.",
             )
+            notice = msg
+            updateStatus = msg
+            Toast.makeText(ctx, msg, Toast.LENGTH_LONG).show()
             return
         }
-        runCatching {
-            val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".files", file)
-            val intent = Intent(Intent.ACTION_VIEW)
-                .setDataAndType(uri, "application/vnd.android.package-archive")
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-            ctx.startActivity(intent)
-        }.onFailure {
-            notice = tr("Не удалось открыть установщик: ${it.message ?: "ошибка"}", "Couldn't open the installer: ${it.message ?: "error"}")
+        val err = UpdateInstaller.install(ctx, file)
+        if (err != null) {
+            notice = err
+            updateStatus = err
+            Toast.makeText(ctx, err, Toast.LENGTH_LONG).show()
+        } else {
+            updateStatus = tr("Открываю системный установщик…", "Opening the system installer…")
         }
     }
 

@@ -96,6 +96,10 @@
                 <action android:name="com.ras4ek.ras4code.INSTALL_RESULT" />
             </intent-filter>
         </receiver>
+
+        <receiver
+            android:name=".update.UpdateInstallReceiver"
+            android:exported="false" />
     </application>
 
     <queries>

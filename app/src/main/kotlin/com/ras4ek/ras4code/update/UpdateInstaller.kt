@@ -1,6 +1,10 @@
 package com.ras4ek.ras4code.update
 
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageInstaller
+import android.os.Build
 import com.ras4ek.ras4code.BuildConfig
 import com.ras4ek.ras4code.tr
 import java.io.File
@@ -62,6 +66,37 @@ object UpdateInstaller {
         verify(out, info)
         onProgress?.invoke(1f)
         return out
+    }
+
+    /** Starts Android's PackageInstaller session for the downloaded APK; returns an error message or null. */
+    fun install(ctx: Context, apk: File): String? {
+        val installer = ctx.packageManager.packageInstaller
+        var sessionId = -1
+        return try {
+            val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+            params.setSize(apk.length())
+            sessionId = installer.createSession(params)
+            installer.openSession(sessionId).use { session ->
+                session.openWrite("base.apk", 0, apk.length()).use { out ->
+                    apk.inputStream().use { input -> input.copyTo(out) }
+                    session.fsync(out)
+                }
+                val callback = Intent(ctx, UpdateInstallReceiver::class.java)
+                    .setAction("com.ras4ek.ras4code.UPDATE_INSTALL_RESULT")
+                    .putExtra(PackageInstaller.EXTRA_SESSION_ID, sessionId)
+                val flags = PendingIntent.FLAG_UPDATE_CURRENT or
+                    (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0)
+                val pi = PendingIntent.getBroadcast(ctx, sessionId, callback, flags)
+                session.commit(pi.intentSender)
+            }
+            null
+        } catch (e: Throwable) {
+            runCatching { if (sessionId >= 0) installer.abandonSession(sessionId) }
+            tr(
+                "Не удалось запустить установку: ${e.message ?: "ошибка"}",
+                "Couldn't start the install: ${e.message ?: "error"}",
+            )
+        }
     }
 
     private fun verify(file: File, info: UpdateInfo) {
