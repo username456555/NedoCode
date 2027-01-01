@@ -69,6 +69,12 @@ import java.util.concurrent.TimeUnit
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
+import java.security.SecureRandom
+import javax.crypto.Cipher
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.PBEKeySpec
+import javax.crypto.spec.SecretKeySpec
 
 /**
  * NedoCode's brain: the one place that talks to opencode, keeps the phone-friendly state
@@ -203,6 +209,7 @@ class Brain(app: Application) : AndroidViewModel(app) {
             for (snapshot in prefsWrites) runCatching { Prefs.save(ctx, snapshot) }
         }
         viewModelScope.launch { boot() }
+        viewModelScope.launch(Dispatchers.IO) { runCatching { maybeAutoBackup() } }
         viewModelScope.launch {
             runCatching { margyMe = margy.me() }
             syncSoon(1500)
@@ -1430,6 +1437,9 @@ class Brain(app: Application) : AndroidViewModel(app) {
 
     // ---- settings backup ----
 
+    /** Thrown when a backup is encrypted and no password was supplied yet. */
+    class BackupLocked : Exception()
+
     private fun saveDownload(name: String, mime: String, bytes: ByteArray) {
         if (Build.VERSION.SDK_INT >= 29) {
             val resolver = ctx.contentResolver
@@ -1457,17 +1467,52 @@ class Brain(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    private fun deleteDownload(name: String) {
+        if (Build.VERSION.SDK_INT >= 29) {
+            val resolver = ctx.contentResolver
+            runCatching {
+                val cursor = resolver.query(
+                    MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                    arrayOf(MediaStore.Downloads._ID, MediaStore.Downloads.RELATIVE_PATH),
+                    MediaStore.Downloads.DISPLAY_NAME + "=?",
+                    arrayOf(name),
+                    null,
+                )
+                cursor?.use { rows ->
+                    val idCol = rows.getColumnIndexOrThrow(MediaStore.Downloads._ID)
+                    val pathCol = rows.getColumnIndexOrThrow(MediaStore.Downloads.RELATIVE_PATH)
+                    while (rows.moveToNext()) {
+                        val path = rows.getString(pathCol).orEmpty()
+                        if (path.contains("NedoCode")) {
+                            val id = rows.getString(idCol)
+                            runCatching {
+                                resolver.delete(
+                                    MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                                    MediaStore.Downloads._ID + "=?",
+                                    arrayOf(id),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            @Suppress("DEPRECATION")
+            val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "NedoCode")
+            runCatching { File(dir, name).delete() }
+        }
+    }
+
     private fun authFile(): File = File(engine.home, ".local/share/opencode/auth.json")
 
-    /** Packs app settings, providers, keys, rules, memory and wallpaper into one JSON file. */
-    suspend fun exportBackup(): String {
-        val snapshot = prefs
+    /** Packs app settings, providers, keys, rules, memory and wallpaper into JSON bytes. */
+    private suspend fun buildBackupPayload(snapshot: Prefs): ByteArray {
         val configPath = configFile
         val rulesPath = rulesFile
         val memoryPath = memoryFile
         val authPath = authFile()
         val wallpaperPath = snapshot.wallpaper
-        val payload = withContext(Dispatchers.IO) {
+        return withContext(Dispatchers.IO) {
             val configText = configPath.takeIf { it.isFile }?.readText().orEmpty()
             val authText = authPath.takeIf { it.isFile }?.readText().orEmpty()
             val rulesText = rulesPath.takeIf { it.isFile }?.readText().orEmpty()
@@ -1492,22 +1537,94 @@ class Brain(app: Application) : AndroidViewModel(app) {
             }
             root.toString(2).toByteArray(Charsets.UTF_8)
         }
-        val stamp = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.US).format(Date())
-        val name = "NedoCode-backup-$stamp.json"
-        withContext(Dispatchers.IO) { saveDownload(name, "application/json", payload) }
+    }
+
+    private fun encryptBackup(payload: ByteArray, password: String): ByteArray {
+        val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
+        val iv = ByteArray(12).also { SecureRandom().nextBytes(it) }
+        val iterations = 120_000
+        val key = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+            .generateSecret(PBEKeySpec(password.toCharArray(), salt, iterations, 256)).encoded
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(128, iv))
+        val sealed = cipher.doFinal(payload)
+        val wrapper = JSONObject().apply {
+            put("app", "NedoCode")
+            put("format", 2)
+            put("encrypted", true)
+            put("iterations", iterations)
+            put("salt", Base64.encodeToString(salt, Base64.NO_WRAP))
+            put("iv", Base64.encodeToString(iv, Base64.NO_WRAP))
+            put("data", Base64.encodeToString(sealed, Base64.NO_WRAP))
+        }
+        return wrapper.toString(2).toByteArray(Charsets.UTF_8)
+    }
+
+    private fun decryptBackup(wrapper: JSONObject, password: String): ByteArray {
+        val salt = Base64.decode(wrapper.optString("salt"), Base64.DEFAULT)
+        val iv = Base64.decode(wrapper.optString("iv"), Base64.DEFAULT)
+        val data = Base64.decode(wrapper.optString("data"), Base64.DEFAULT)
+        val iterations = wrapper.optInt("iterations", 120_000).coerceIn(10_000, 1_000_000)
+        val key = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+            .generateSecret(PBEKeySpec(password.toCharArray(), salt, iterations, 256)).encoded
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(128, iv))
+        return try {
+            cipher.doFinal(data)
+        } catch (e: javax.crypto.AEADBadTagException) {
+            error(tr("Неверный пароль", "Wrong password"))
+        } catch (e: Throwable) {
+            error(tr("Не удалось расшифровать копию", "Couldn't decrypt the backup"))
+        }
+    }
+
+    /** Saves a backup to Downloads/NedoCode; with a password it is encrypted with AES-GCM. */
+    suspend fun exportBackup(password: String = "", auto: Boolean = false): String {
+        val payload = buildBackupPayload(prefs)
+        val bytes = if (password.isNotEmpty()) {
+            withContext(Dispatchers.IO) { encryptBackup(payload, password) }
+        } else {
+            payload
+        }
+        val name = if (auto) {
+            "NedoCode-auto-backup.json"
+        } else {
+            val stamp = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.US).format(Date())
+            "NedoCode-backup-$stamp.json"
+        }
+        withContext(Dispatchers.IO) {
+            if (auto) deleteDownload(name)
+            saveDownload(name, "application/json", bytes)
+        }
         return "Downloads/NedoCode/$name"
     }
 
-    private fun readBackupRoot(uri: Uri): JSONObject {
+    /** Once per day, if enabled, refreshes the automatic plain backup. */
+    suspend fun maybeAutoBackup() {
+        if (!prefs.autoBackup) return
+        val stampFile = File(ctx.filesDir, "auto_backup.txt")
+        val last = runCatching { stampFile.readText().trim().toLong() }.getOrNull() ?: 0L
+        if (System.currentTimeMillis() - last < 24L * 60 * 60 * 1000) return
+        exportBackup(auto = true)
+        runCatching { stampFile.writeText(System.currentTimeMillis().toString()) }
+    }
+
+    private fun readBackupRoot(uri: Uri, password: String? = null): JSONObject {
         val bytes = ctx.contentResolver.openInputStream(uri)?.use { input ->
             val data = input.readBytes()
-            if (data.size > 12 * 1024 * 1024) error(tr("Файл копии слишком большой", "The backup file is too large"))
+            if (data.size > 24 * 1024 * 1024) error(tr("Файл копии слишком большой", "The backup file is too large"))
             data
         } ?: error(tr("Не удалось открыть файл", "Couldn't open the file"))
-        val root = runCatching { JSONObject(String(bytes, Charsets.UTF_8)) }
+        var root = runCatching { JSONObject(String(bytes, Charsets.UTF_8)) }
             .getOrElse { error(tr("Это не файл резервной копии NedoCode", "This isn't a NedoCode backup file")) }
         if (root.optString("app") != "NedoCode") {
             error(tr("Это не файл резервной копии NedoCode", "This isn't a NedoCode backup file"))
+        }
+        if (root.optBoolean("encrypted", false)) {
+            if (password.isNullOrEmpty()) throw BackupLocked()
+            val plain = decryptBackup(root, password)
+            root = runCatching { JSONObject(String(plain, Charsets.UTF_8)) }
+                .getOrElse { error(tr("Не удалось прочитать копию", "Couldn't read the backup")) }
         }
         if (root.optInt("format", 1) > 1) {
             error(tr("Копия создана более новой версией NedoCode", "The backup was made by a newer NedoCode version"))
@@ -1524,8 +1641,8 @@ class Brain(app: Application) : AndroidViewModel(app) {
     }
 
     /** Reads a backup file and describes what is inside before the person confirms the restore. */
-    suspend fun inspectBackup(uri: Uri): String {
-        val root = withContext(Dispatchers.IO) { readBackupRoot(uri) }
+    suspend fun inspectBackup(uri: Uri, password: String? = null): String {
+        val root = withContext(Dispatchers.IO) { readBackupRoot(uri, password) }
         val parts = mutableListOf<String>()
         if (root.optJSONObject("prefs") != null) parts += tr("настройки, темы и акцент", "settings, themes and accent")
         if (root.optString("opencodeConfig").isNotBlank()) parts += tr("провайдеры и opencode.json", "providers and opencode.json")
@@ -1543,8 +1660,8 @@ class Brain(app: Application) : AndroidViewModel(app) {
     }
 
     /** Replaces app settings and opencode config/auth/rules/memory from a backup file. */
-    suspend fun restoreBackup(uri: Uri): String {
-        val root = withContext(Dispatchers.IO) { readBackupRoot(uri) }
+    suspend fun restoreBackup(uri: Uri, password: String? = null): String {
+        val root = withContext(Dispatchers.IO) { readBackupRoot(uri, password) }
         val restored = Prefs.fromJson(root.getJSONObject("prefs"))
         val configText = root.optString("opencodeConfig").takeIf { it.isNotBlank() }
         val authText = root.optString("opencodeAuth").takeIf { it.isNotBlank() }

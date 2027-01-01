@@ -5,7 +5,7 @@
 - **NedoCode** — Android-форк [Ras4.Code](https://github.com/ras4ek/Ras4-code) (Ras4 / ras4ek) вокруг opencode.
 - Репозиторий: `https://github.com/username456555/NedoCode`, ветка `main`.
 - Application ID: `com.nedscode.margyfork`. Namespace пока `com.ras4ek.ras4code` (чтобы не ломать импорты и Kotlin-пакеты).
-- Версия: `1.0.3-nedo` (versionCode 22).
+- Версия: `1.0.4-nedo` (versionCode 23).
 - minSdk 28, compile/target SDK 35, Kotlin 2.1.21 + Compose, Gradle 8.11.1, только arm64-v8a.
 - Права и авторство: оригинал © 2026 Ras4 (ras4ek), MIT; форк сохраняет лицензию и attribution.
 
@@ -33,4 +33,5 @@
 - Собственная функция: переключатель «Высокая частота обновления» в настройках (`DisplayRefresh.kt`, `Prefs.highRefresh`) — держит лучший режим экрана по `Display.supportedModes` через `preferredDisplayModeId`/`preferredRefreshRate`.
 - Собственные темы «Фирменная» и «Изумруд», кастомный акцент (`Prefs.accent`, палитра + HEX в настройках, `normalizeAccent`/`accentColor` в `Theme.kt`).
 - Резервная копия (`Brain.exportBackup`/`inspectBackup`/`restoreBackup`): JSON в `Downloads/NedoCode` с prefs, opencode.json, auth.json, AGENTS.md, памятью ИИ и обоями; импорт через системный выбор файла с подтверждением.
+- 1.0.4: размер текста (Prefs.fontScale, масштаб через LocalDensity в MainActivity, слайдер 80–140%), «Не гасить экран» (Prefs.keepAwake + keepScreenOn в MainActivity), тема по расписанию (Prefs.autoTheme, 7–19 светлая / ночью AMOLED), свои быстрые промпты (Prefs.quickPrompts, кнопка ⚡ в Composer), свой цвет сообщений (Prefs.bubbleColor, customColor в Theme.kt), авторезервная копия раз в сутки (Prefs.autoBackup, Brain.maybeAutoBackup + NedoCode-auto-backup.json), пароль на копию (AES-GCM/PBKDF2, Brain.BackupLocked, диалоги пароля в Settings).
 - Следующие шаги: новые собственные функции форка по запросу.

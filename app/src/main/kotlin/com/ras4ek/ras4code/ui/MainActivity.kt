@@ -22,14 +22,22 @@ import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Surface
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.Density
 import androidx.lifecycle.lifecycleScope
 import com.ras4ek.ras4code.Brain
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.util.Calendar
 
 /** The single screen of NedoCode: one activity, Compose screens, live wallpapers behind them. */
 class MainActivity : ComponentActivity() {
@@ -44,21 +52,51 @@ class MainActivity : ComponentActivity() {
         DisplayRefresh.apply(this, brain.prefs.highRefresh)
         if (savedInstanceState == null) handleShare(intent)
         setContent {
-            val highRefresh = brain.prefs.highRefresh
+            val prefs = brain.prefs
+            val highRefresh = prefs.highRefresh
             LaunchedEffect(highRefresh) { DisplayRefresh.apply(this@MainActivity, highRefresh) }
-            Ras4Theme(brain.prefs) {
-                val customWall = customWallpaper(brain.prefs)
-                val liveBackdrop = activeBackdrop(brain.prefs)
-                val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-                Box(Modifier.fillMaxSize()) {
-                    when {
-                        customWall != null -> WallpaperBackdrop(customWall, brain.prefs.wallpaperEffect, dark)
-                        liveBackdrop != null -> Backdrop(liveBackdrop, dark)
+            val hourState = produceState(
+                initialValue = Calendar.getInstance().get(Calendar.HOUR_OF_DAY),
+                prefs.autoTheme,
+            ) {
+                if (prefs.autoTheme) {
+                    while (true) {
+                        delay(30_000)
+                        value = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
                     }
-                    Surface(
-                        Modifier.fillMaxSize(),
-                        color = if (liveBackdrop != null) Color.Transparent else MaterialTheme.colorScheme.surface,
-                    ) { AppRoot(brain) }
+                }
+            }
+            val shown = if (prefs.autoTheme) {
+                prefs.copy(theme = if (hourState.value in 7..18) "light" else "amoled")
+            } else {
+                prefs
+            }
+            val view = LocalView.current
+            val keepOn = prefs.keepAwake && brain.busy.values.any { it }
+            DisposableEffect(keepOn) {
+                view.keepScreenOn = keepOn
+                onDispose { view.keepScreenOn = false }
+            }
+            val baseDensity = LocalDensity.current
+            val scaledDensity = Density(
+                baseDensity.density,
+                baseDensity.fontScale * prefs.fontScale.coerceIn(0.8f, 1.4f),
+            )
+            CompositionLocalProvider(LocalDensity provides scaledDensity) {
+                Ras4Theme(shown) {
+                    val customWall = customWallpaper(shown)
+                    val liveBackdrop = activeBackdrop(shown)
+                    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+                    Box(Modifier.fillMaxSize()) {
+                        when {
+                            customWall != null -> WallpaperBackdrop(customWall, shown.wallpaperEffect, dark)
+                            liveBackdrop != null -> Backdrop(liveBackdrop, dark)
+                        }
+                        Surface(
+                            Modifier.fillMaxSize(),
+                            color = if (liveBackdrop != null) Color.Transparent else MaterialTheme.colorScheme.surface,
+                        ) { AppRoot(brain) }
+                    }
                 }
             }
         }

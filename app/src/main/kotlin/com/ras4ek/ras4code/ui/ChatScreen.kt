@@ -49,6 +49,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.AddPhotoAlternate
 import androidx.compose.material.icons.outlined.AttachFile
+import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ContentCopy
@@ -102,6 +103,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -270,6 +272,7 @@ fun ChatScreen(brain: Brain, openDrawer: () -> Unit) {
                             when (message.role) {
                                 "user" -> UserBubble(
                                     message,
+                                    bubbleColor = customColor(brain.prefs.bubbleColor),
                                     onOpen = { viewing = it },
                                     onEdit = {
                                         editing = message
@@ -477,7 +480,7 @@ fun Thumb(path: String, size: Int, modifier: Modifier = Modifier) {
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
-private fun UserBubble(message: Message, onOpen: (ChatFile) -> Unit, onEdit: () -> Unit) {
+private fun UserBubble(message: Message, bubbleColor: Color? = null, onOpen: (ChatFile) -> Unit, onEdit: () -> Unit) {
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
     var menu by remember { mutableStateOf(false) }
@@ -515,8 +518,9 @@ private fun UserBubble(message: Message, onOpen: (ChatFile) -> Unit, onEdit: () 
         if (message.text.isNotEmpty()) {
             Box {
                 val shape = RoundedCornerShape(22.dp, 22.dp, 6.dp, 22.dp)
+                val bubbleTint = bubbleColor
                 Surface(
-                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    color = bubbleTint ?: MaterialTheme.colorScheme.secondaryContainer,
                     shape = shape,
                     modifier = Modifier
                         .widthIn(max = 320.dp)
@@ -526,7 +530,11 @@ private fun UserBubble(message: Message, onOpen: (ChatFile) -> Unit, onEdit: () 
                     Text(
                         message.text,
                         style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        color = if (bubbleTint != null) {
+                            if (bubbleTint.luminance() > 0.5f) Color(0xFF001D1A) else Color.White
+                        } else {
+                            MaterialTheme.colorScheme.onSecondaryContainer
+                        },
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 11.dp),
                     )
                 }
@@ -1046,6 +1054,30 @@ private fun Composer(
                                     pickFiles.launch(arrayOf("*/*"))
                                 },
                             )
+                        }
+                    }
+                }
+                if (editing == null) {
+                    val quickPrompts = remember(brain.prefs.quickPrompts) {
+                        brain.prefs.quickPrompts.lines().map { it.trim() }.filter { it.isNotEmpty() }
+                    }
+                    if (quickPrompts.isNotEmpty()) {
+                        var promptMenu by remember { mutableStateOf(false) }
+                        Box {
+                            IconButton({ promptMenu = true }) {
+                                Icon(Icons.Outlined.Bolt, tr("Быстрые промпты", "Quick prompts"))
+                            }
+                            DropdownMenu(promptMenu, { promptMenu = false }) {
+                                for (prompt in quickPrompts) {
+                                    DropdownMenuItem(
+                                        text = { Text(prompt, maxLines = 3, overflow = TextOverflow.Ellipsis) },
+                                        onClick = {
+                                            promptMenu = false
+                                            onText(if (text.isBlank()) prompt else text.trimEnd() + "\n" + prompt)
+                                        },
+                                    )
+                                }
+                            }
                         }
                     }
                 }

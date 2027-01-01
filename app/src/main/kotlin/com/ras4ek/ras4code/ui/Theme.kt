@@ -173,10 +173,13 @@ fun normalizeAccent(raw: String): String? {
     return "#" + cleaned.uppercase()
 }
 
-private fun accentColor(raw: String): Color? {
+/** Parses a #RRGGBB colour, or null when malformed. */
+fun customColor(raw: String): Color? {
     val hex = normalizeAccent(raw) ?: return null
     return runCatching { Color(android.graphics.Color.parseColor(hex)) }.getOrNull()
 }
+
+private fun accentColor(raw: String): Color? = customColor(raw)
 
 /** Picks the theme and lets surfaces go slightly see-through when a live background is behind them. */
 @Composable

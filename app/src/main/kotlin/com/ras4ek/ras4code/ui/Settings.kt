@@ -31,6 +31,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -52,8 +53,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import com.ras4ek.ras4code.Brain
 import com.ras4ek.ras4code.BuildConfig
 import com.ras4ek.ras4code.tr
@@ -62,6 +65,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private data class Choice(val value: String, val label: String, val note: String)
+
+private data class PendingRestore(val uri: Uri, val summary: String, val password: String?)
 
 @Composable
 fun SettingsScreen(brain: Brain, back: () -> Unit) {
@@ -76,12 +81,19 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
     var folderPicker by remember { mutableStateOf(false) }
     var backupBusy by remember { mutableStateOf(false) }
     var backupStatus by remember { mutableStateOf<String?>(null) }
-    var pendingBackup by remember { mutableStateOf<Pair<Uri, String>?>(null) }
+    var pendingBackup by remember { mutableStateOf<PendingRestore?>(null) }
+    var exportDialog by remember { mutableStateOf(false) }
+    var exportPassword by remember { mutableStateOf("") }
+    var lockedBackup by remember { mutableStateOf<Uri?>(null) }
+    var backupPassword by remember { mutableStateOf("") }
+    var backupPasswordError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val uri = LocalUriHandler.current
     val context = LocalContext.current
     val maxHz = remember(context) { DisplayRefresh.label(DisplayRefresh.maxRate(context)) }
     var accentText by remember(brain.prefs.accent) { mutableStateOf(brain.prefs.accent) }
+    var bubbleText by remember(brain.prefs.bubbleColor) { mutableStateOf(brain.prefs.bubbleColor) }
+    var quickDraft by remember { mutableStateOf(brain.prefs.quickPrompts) }
 
     LaunchedEffect(Unit) {
         rules = withContext(Dispatchers.IO) {
@@ -100,12 +112,18 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
                 backupBusy = true
                 backupStatus = null
                 runCatching { brain.inspectBackup(picked) }.fold(
-                    onSuccess = { pendingBackup = picked to it },
-                    onFailure = {
-                        backupStatus = tr(
-                            "Не удалось прочитать резервную копию: ${it.message ?: "ошибка"}",
-                            "Couldn't read the backup: ${it.message ?: "error"}",
-                        )
+                    onSuccess = { pendingBackup = PendingRestore(picked, it, null) },
+                    onFailure = { err ->
+                        if (err is Brain.BackupLocked) {
+                            lockedBackup = picked
+                            backupPassword = ""
+                            backupPasswordError = null
+                        } else {
+                            backupStatus = tr(
+                                "Не удалось прочитать резервную копию: ${err.message ?: "ошибка"}",
+                                "Couldn't read the backup: ${err.message ?: "error"}",
+                            )
+                        }
                     },
                 )
                 backupBusy = false
@@ -162,6 +180,54 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
                     }
                     Switch(brain.prefs.dynamic, { on -> brain.update { it.copy(dynamic = on) } })
                 }
+            }
+
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable { brain.update { it.copy(autoTheme = !it.autoTheme) } }
+                    .padding(horizontal = 24.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(tr("Тема по расписанию", "Scheduled theme"))
+                    Text(
+                        tr(
+                            "Светлая с 7:00 до 19:00, тёмная ночью — вместо выбранной темы",
+                            "Light from 7:00 to 19:00, dark at night — instead of the chosen theme",
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(brain.prefs.autoTheme, { on -> brain.update { it.copy(autoTheme = on) } })
+            }
+
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(tr("Размер текста", "Text size"), Modifier.weight(1f))
+                Text(
+                    "${(brain.prefs.fontScale * 100).roundToInt()}%",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+            Slider(
+                value = brain.prefs.fontScale,
+                onValueChange = { value -> brain.update { it.copy(fontScale = (value * 20).roundToInt() / 20f) } },
+                valueRange = 0.8f..1.4f,
+                steps = 5,
+                modifier = Modifier.padding(horizontal = 20.dp),
+            )
+            if (brain.prefs.fontScale != 1f) {
+                TextButton(
+                    { brain.update { it.copy(fontScale = 1f) } },
+                    Modifier.padding(start = 12.dp),
+                ) { Text(tr("Обычный размер (100%)", "Default size (100%)")) }
             }
 
             // ---- custom accent -------------------------------------------------
@@ -287,6 +353,109 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
             )
+
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable { brain.update { it.copy(keepAwake = !it.keepAwake) } }
+                    .padding(horizontal = 24.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(tr("Не гасить экран", "Keep screen on"))
+                    Text(
+                        tr("Пока ИИ отвечает, экран не выключается", "The screen stays on while the AI is answering"),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(brain.prefs.keepAwake, { on -> brain.update { it.copy(keepAwake = on) } })
+            }
+
+            // ---- message colour ------------------------------------------------
+
+            Section(tr("Цвет сообщений", "Message colour"))
+            Text(
+                tr(
+                    "Цвет ваших сообщений в чате. Выберите готовый или введите свой HEX-цвет.",
+                    "Colour of your chat messages. Pick a preset or enter your own HEX colour.",
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 2.dp),
+            )
+            val bubbles = listOf(
+                "#1E3A5F" to tr("Синий", "Blue"),
+                "#14532D" to tr("Зелёный", "Green"),
+                "#4C1D95" to tr("Фиолет", "Violet"),
+                "#7F1D1D" to tr("Бордо", "Bordeaux"),
+                "#374151" to tr("Графит", "Graphite"),
+                "#831843" to tr("Малина", "Raspberry"),
+            )
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                for ((hex, label) in bubbles) {
+                    val picked = brain.prefs.bubbleColor.equals(hex, ignoreCase = true)
+                    Box(
+                        Modifier
+                            .size(42.dp)
+                            .clip(CircleShape)
+                            .background(Color(android.graphics.Color.parseColor(hex)))
+                            .border(
+                                if (picked) 3.dp else 1.dp,
+                                if (picked) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outlineVariant,
+                                CircleShape,
+                            )
+                            .semantics { contentDescription = label }
+                            .clickable { brain.update { current -> current.copy(bubbleColor = if (picked) "" else hex) } },
+                    )
+                }
+            }
+            val bubbleDraft = normalizeAccent(bubbleText)
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OutlinedTextField(
+                    bubbleText,
+                    { bubbleText = it.take(9) },
+                    singleLine = true,
+                    label = { Text(tr("Свой HEX", "Custom HEX")) },
+                    placeholder = { Text("#1E3A5F") },
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(
+                    onClick = {
+                        if (bubbleDraft != null) brain.update { current -> current.copy(bubbleColor = bubbleDraft) }
+                    },
+                    enabled = bubbleDraft != null,
+                ) { Text(tr("Применить", "Apply")) }
+            }
+            Text(
+                if (brain.prefs.bubbleColor.isBlank()) {
+                    tr("Сейчас используется цвет выбранной темы.", "Currently using the selected theme's colour.")
+                } else {
+                    tr("Сейчас выбран свой цвет сообщений: ${brain.prefs.bubbleColor}", "Custom message colour is on: ${brain.prefs.bubbleColor}")
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 2.dp),
+            )
+            if (brain.prefs.bubbleColor.isNotBlank()) {
+                TextButton(
+                    { brain.update { current -> current.copy(bubbleColor = "") } },
+                    Modifier.padding(start = 12.dp),
+                ) { Text(tr("Вернуть цвет темы", "Use theme colour")) }
+            }
 
             // ---- own wallpaper ------------------------------------------------
 
@@ -452,6 +621,32 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
                 ) { Text(tr("Сохранить правила", "Save the rules")) }
             }
 
+            // ---- quick prompts -------------------------------------------------
+
+            Section(tr("Быстрые промпты", "Quick prompts"))
+            Text(
+                tr(
+                    "По одному промпту на строку. В чате рядом со скрепкой появится кнопка ⚡, чтобы вставить промпт в один тап.",
+                    "One prompt per line. In the chat a ⚡ button next to the paperclip will insert a prompt in one tap.",
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
+            )
+            OutlinedTextField(
+                quickDraft,
+                { value ->
+                    quickDraft = value
+                    brain.update { it.copy(quickPrompts = value) }
+                },
+                minLines = 2,
+                maxLines = 8,
+                placeholder = { Text(tr("Например: Сделай краткое резюме этого файла", "For example: Summarize this file briefly")) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp),
+            )
+
             // ---- AI memory -----------------------------------------------------
 
             Section(tr("Память ИИ", "AI memory"))
@@ -593,6 +788,26 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
             // ---- data ----------------------------------------------------------
 
             Section(tr("Данные", "Data"))
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable { brain.update { it.copy(autoBackup = !it.autoBackup) } }
+                    .padding(horizontal = 24.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(tr("Авторезервная копия", "Automatic backup"))
+                    Text(
+                        tr(
+                            "Раз в сутки при запуске сохраняет NedoCode-auto-backup.json в Downloads/NedoCode (без пароля)",
+                            "Once a day on launch saves NedoCode-auto-backup.json to Downloads/NedoCode (no password)",
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(brain.prefs.autoBackup, { on -> brain.update { it.copy(autoBackup = on) } })
+            }
             Column(
                 Modifier.padding(horizontal = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -634,28 +849,13 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
                 OutlinedButton(
                     onClick = {
                         if (!backupBusy) {
-                            backupBusy = true
-                            backupStatus = null
-                            scope.launch {
-                                runCatching { brain.exportBackup() }.fold(
-                                    onSuccess = { backupStatus = tr("Копия сохранена: $it", "Backup saved: $it") },
-                                    onFailure = {
-                                        backupStatus = tr(
-                                            "Не удалось сохранить копию: ${it.message ?: "ошибка"}",
-                                            "Couldn't save the backup: ${it.message ?: "error"}",
-                                        )
-                                    },
-                                )
-                                backupBusy = false
-                            }
+                            exportPassword = ""
+                            exportDialog = true
                         }
                     },
                     enabled = !backupBusy,
                 ) {
-                    Text(
-                        if (backupBusy) tr("Работаю с копией…", "Working with backup…")
-                        else tr("Сохранить резервную копию", "Save backup"),
-                    )
+                    Text(tr("Сохранить резервную копию", "Save backup"))
                 }
                 OutlinedButton(
                     onClick = { if (!backupBusy) backupPicker.launch(arrayOf("*/*")) },
@@ -663,8 +863,8 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
                 ) { Text(tr("Восстановить из копии", "Restore from backup")) }
                 Text(
                     tr(
-                        "Копия содержит настройки, темы, акцент, провайдеров и ключи, правила, память ИИ и обои. В файле есть секреты — храните его в надёжном месте.",
-                        "The backup holds settings, themes, accent, providers and keys, rules, AI memory and wallpaper. It contains secrets — keep the file safe.",
+                        "Копия содержит настройки, темы, акцент, провайдеров и ключи, правила, память ИИ и обои. В файле есть секреты — защитите его паролем или храните в надёжном месте.",
+                        "The backup holds settings, themes, accent, providers and keys, rules, AI memory and wallpaper. It contains secrets — protect it with a password or keep it safe.",
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -827,9 +1027,128 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
         )
     }
 
+    if (exportDialog) {
+        AlertDialog(
+            onDismissRequest = { if (!backupBusy) { exportDialog = false; exportPassword = "" } },
+            title = { Text(tr("Сохранить копию", "Save backup")) },
+            text = {
+                Column {
+                    Text(
+                        tr(
+                            "Можно защитить файл паролем — тогда без него копию не открыть.",
+                            "You can protect the file with a password — then it can't be opened without it.",
+                        ),
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        exportPassword,
+                        { exportPassword = it },
+                        singleLine = true,
+                        label = { Text(tr("Пароль (необязательно)", "Password (optional)")) },
+                        visualTransformation = PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !backupBusy,
+                    onClick = {
+                        backupBusy = true
+                        backupStatus = null
+                        val pwd = exportPassword
+                        scope.launch {
+                            runCatching { brain.exportBackup(pwd) }.fold(
+                                onSuccess = { backupStatus = tr("Копия сохранена: $it", "Backup saved: $it") },
+                                onFailure = {
+                                    backupStatus = tr(
+                                        "Не удалось сохранить копию: ${it.message ?: "ошибка"}",
+                                        "Couldn't save the backup: ${it.message ?: "error"}",
+                                    )
+                                },
+                            )
+                            exportDialog = false
+                            exportPassword = ""
+                            backupBusy = false
+                        }
+                    },
+                ) { Text(if (backupBusy) tr("Сохраняю…", "Saving…") else tr("Сохранить", "Save")) }
+            },
+            dismissButton = {
+                TextButton({ if (!backupBusy) { exportDialog = false; exportPassword = "" } }) {
+                    Text(tr("Отмена", "Cancel"))
+                }
+            },
+        )
+    }
+
+    lockedBackup?.let { uriLocked ->
+        AlertDialog(
+            onDismissRequest = {
+                if (!backupBusy) {
+                    lockedBackup = null
+                    backupPassword = ""
+                    backupPasswordError = null
+                }
+            },
+            title = { Text(tr("Копия защищена паролем", "Backup is password-protected")) },
+            text = {
+                Column {
+                    Text(tr("Введите пароль, который задали при сохранении копии.", "Enter the password you set when saving the backup."))
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        backupPassword,
+                        { backupPassword = it; backupPasswordError = null },
+                        singleLine = true,
+                        label = { Text(tr("Пароль", "Password")) },
+                        visualTransformation = PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    backupPasswordError?.let {
+                        Spacer(Modifier.height(6.dp))
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !backupBusy && backupPassword.isNotEmpty(),
+                    onClick = {
+                        backupBusy = true
+                        backupPasswordError = null
+                        val pwd = backupPassword
+                        scope.launch {
+                            runCatching { brain.inspectBackup(uriLocked, pwd) }.fold(
+                                onSuccess = { summary ->
+                                    pendingBackup = PendingRestore(uriLocked, summary, pwd)
+                                    lockedBackup = null
+                                    backupPassword = ""
+                                },
+                                onFailure = { err ->
+                                    backupPasswordError = err.message ?: tr("Не удалось открыть копию", "Couldn't open the backup")
+                                },
+                            )
+                            backupBusy = false
+                        }
+                    },
+                ) { Text(if (backupBusy) tr("Проверяю…", "Checking…") else tr("Открыть", "Open")) }
+            },
+            dismissButton = {
+                TextButton({
+                    if (!backupBusy) {
+                        lockedBackup = null
+                        backupPassword = ""
+                        backupPasswordError = null
+                    }
+                }) { Text(tr("Отмена", "Cancel")) }
+            },
+        )
+    }
+
     pendingBackup?.let { request ->
-        val backupUri = request.first
-        val summary = request.second
+        val backupUri = request.uri
+        val summary = request.summary
+        val restorePassword = request.password
         AlertDialog(
             onDismissRequest = { if (!backupBusy) pendingBackup = null },
             title = { Text(tr("Восстановить настройки?", "Restore settings?")) },
@@ -846,7 +1165,7 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
                     onClick = {
                         backupBusy = true
                         scope.launch {
-                            runCatching { brain.restoreBackup(backupUri) }.fold(
+                            runCatching { brain.restoreBackup(backupUri, restorePassword) }.fold(
                                 onSuccess = { backupStatus = it },
                                 onFailure = {
                                     backupStatus = tr(

@@ -43,6 +43,18 @@ data class Prefs(
     val localContext: Int = 16384,
     /** On-device models get opencode's tools too; off, they only chat with a much shorter prompt. */
     val localTools: Boolean = false,
+    /** Text scale for the whole app: 1 is the system default, 0.8-1.4 is allowed. */
+    val fontScale: Float = 1f,
+    /** Keep the screen on while the model is answering. */
+    val keepAwake: Boolean = false,
+    /** Follow a day/night schedule (light 7-19, dark at night) instead of the chosen theme. */
+    val autoTheme: Boolean = false,
+    /** Save a fresh automatic backup once a day into Downloads/NedoCode. */
+    val autoBackup: Boolean = false,
+    /** Composer quick prompts, one per line. */
+    val quickPrompts: String = "",
+    /** Optional user message bubble colour in #RRGGBB; empty follows the theme. */
+    val bubbleColor: String = "",
 ) {
     fun json(): JSONObject = jsonOf(
         "model" to model,
@@ -64,6 +76,12 @@ data class Prefs(
         "sync" to sync,
         "localContext" to localContext,
         "localTools" to localTools,
+        "fontScale" to fontScale,
+        "keepAwake" to keepAwake,
+        "autoTheme" to autoTheme,
+        "autoBackup" to autoBackup,
+        "quickPrompts" to quickPrompts,
+        "bubbleColor" to bubbleColor,
     )
 
     companion object {
@@ -101,6 +119,12 @@ data class Prefs(
                 sync = obj.optBoolean("sync", false),
                 localContext = obj.optInt("localContext", 16384),
                 localTools = obj.optBoolean("localTools", false),
+                fontScale = obj.optDouble("fontScale", 1.0).toFloat().let { if (it.isFinite()) it.coerceIn(0.8f, 1.4f) else 1f },
+                keepAwake = obj.optBoolean("keepAwake", false),
+                autoTheme = obj.optBoolean("autoTheme", false),
+                autoBackup = obj.optBoolean("autoBackup", false),
+                quickPrompts = obj.str("quickPrompts") ?: "",
+                bubbleColor = obj.str("bubbleColor") ?: "",
             )
         }
 
