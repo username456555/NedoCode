@@ -877,6 +877,15 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
                         else tr("Проверить обновления", "Check for updates"),
                     )
                 }
+                Text(
+                    tr(
+                        "Установлена версия ${BuildConfig.VERSION_NAME}",
+                        "Installed version ${BuildConfig.VERSION_NAME}",
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
                 brain.updateStatus?.let {
                     Text(
                         it,
