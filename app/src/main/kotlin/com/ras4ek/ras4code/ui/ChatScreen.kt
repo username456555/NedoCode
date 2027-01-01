@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -61,6 +62,7 @@ import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material.icons.outlined.Psychology
+import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Stop
@@ -158,6 +160,30 @@ fun ChatScreen(brain: Brain, openDrawer: () -> Unit) {
     val context = LocalContext.current
     val list = rememberLazyListState()
     val away by remember { derivedStateOf { list.firstVisibleItemIndex > 2 } }
+    var showPinned by remember(id) { mutableStateOf(false) }
+    val shown = brain.shown()
+    val lastAnswer = shown.lastOrNull { it.role == "assistant" }?.id
+    // A failed turn records the error both on the answer and on the end-of-turn marker.
+    val repeatedErrors = shown.indices
+        .filter { index ->
+            shown[index].role == "idle" &&
+                shown[index].error != null &&
+                shown.getOrNull(index - 1)?.error != null
+        }
+        .map { shown[it].id }
+        .toSet()
+    val reversed = shown.filter { it.id !in repeatedErrors }.asReversed()
+    val dotsVisible = running && shown.isNotEmpty() && shown.last().role != "assistant"
+    val pinnedIds = id?.let { brain.prefs.pinnedMessages[it] }.orEmpty()
+    val pinnedMessages = pinnedIds.mapNotNull { pinnedId ->
+        shown.firstOrNull { it.id == pinnedId && it.role != "idle" }
+    }
+    val pinnedSession = id != null && id in brain.prefs.pinned
+    fun jumpTo(messageId: String) {
+        val target = reversed.indexOfFirst { it.id == messageId }
+        if (target < 0) return
+        scope.launch { list.animateScrollToItem(target + if (dotsVisible) 1 else 0) }
+    }
 
     // A share from another app lands in the composer.
     LaunchedEffect(brain.shared) {
@@ -227,6 +253,13 @@ fun ChatScreen(brain: Brain, openDrawer: () -> Unit) {
                 }
             },
             actions = {
+                IconButton({ id?.let { brain.togglePin(it) } }, enabled = id != null) {
+                    Icon(
+                        Icons.Outlined.PushPin,
+                        if (pinnedSession) tr("Открепить чат", "Unpin chat") else tr("Закрепить чат", "Pin chat"),
+                        tint = if (pinnedSession) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 IconButton({ brain.openSession(null) }, enabled = id != null) {
                     Icon(Icons.Outlined.EditNote, tr("Новый чат", "New chat"))
                 }
@@ -236,28 +269,27 @@ fun ChatScreen(brain: Brain, openDrawer: () -> Unit) {
             ),
         )
 
+        if (brain.ready && id != null && pinnedMessages.isNotEmpty()) {
+            PinnedMessageBar(
+                message = pinnedMessages.last(),
+                count = pinnedMessages.size,
+                onClick = {
+                    if (pinnedMessages.size > 1) showPinned = true else jumpTo(pinnedMessages.last().id)
+                },
+                onUnpin = { id?.let { sid -> brain.toggleMessagePin(sid, pinnedMessages.last().id) } },
+            )
+        }
+
         Box(
             Modifier
                 .weight(1f)
                 .fillMaxWidth(),
         ) {
-            val shown = brain.shown()
             when {
                 !brain.ready -> Starting(brain)
                 id == null || shown.isEmpty() -> Welcome(brain, onSuggestion = { text = it })
                 else -> {
                     LaunchedEffect(shown.size) { list.animateScrollToItem(0) }
-                    val lastAnswer = shown.lastOrNull { it.role == "assistant" }?.id
-                    // A failed turn records the error both on the answer and on the end-of-turn marker.
-                    val repeatedErrors = shown.indices
-                        .filter { index ->
-                            shown[index].role == "idle" &&
-                                shown[index].error != null &&
-                                shown.getOrNull(index - 1)?.error != null
-                        }
-                        .map { shown[it].id }
-                        .toSet()
-                    val reversed = shown.filter { it.id !in repeatedErrors }.asReversed()
                     LazyColumn(
                         state = list,
                         reverseLayout = true,
@@ -265,7 +297,7 @@ fun ChatScreen(brain: Brain, openDrawer: () -> Unit) {
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        if (running && shown.last().role != "assistant") {
+                        if (dotsVisible) {
                             item(key = "dots") { Dots() }
                         }
                         items(reversed, key = { it.id }) { message ->
@@ -273,6 +305,8 @@ fun ChatScreen(brain: Brain, openDrawer: () -> Unit) {
                                 "user" -> UserBubble(
                                     message,
                                     bubbleColor = customColor(brain.prefs.bubbleColor),
+                                    pinned = message.id in pinnedIds,
+                                    onPin = { id?.let { sid -> brain.toggleMessagePin(sid, message.id) } },
                                     onOpen = { viewing = it },
                                     onEdit = {
                                         editing = message
@@ -284,6 +318,8 @@ fun ChatScreen(brain: Brain, openDrawer: () -> Unit) {
                                     message = message,
                                     live = running && !message.done,
                                     last = !running && message.id == lastAnswer,
+                                    pinned = message.id in pinnedIds,
+                                    onPin = { id?.let { sid -> brain.toggleMessagePin(sid, message.id) } },
                                     again = { brain.again() },
                                     onOpen = { viewing = it },
                                 )
@@ -350,6 +386,48 @@ fun ChatScreen(brain: Brain, openDrawer: () -> Unit) {
         )
     }
 
+    if (showPinned && id != null && pinnedMessages.isNotEmpty()) {
+        AlertDialog(
+            onDismissRequest = { showPinned = false },
+            title = { Text(tr("Закреплённые сообщения", "Pinned messages")) },
+            text = {
+                Column(Modifier.heightIn(max = 340.dp).verticalScroll(rememberScrollState())) {
+                    pinnedMessages.asReversed().forEach { pinned ->
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable {
+                                    showPinned = false
+                                    jumpTo(pinned.id)
+                                }
+                                .padding(vertical = 8.dp, horizontal = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    if (pinned.user) tr("Вы", "You") else tr("Агент", "Agent"),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                                Text(
+                                    messagePreview(pinned),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            IconButton({ id?.let { sid -> brain.toggleMessagePin(sid, pinned.id) } }, Modifier.size(36.dp)) {
+                                Icon(Icons.Outlined.PushPin, tr("Открепить", "Unpin"), Modifier.size(18.dp))
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton({ showPinned = false }) { Text(tr("Закрыть", "Close")) } },
+        )
+    }
+
     if (picker) ModelSheet(brain) { picker = false }
     viewing?.let { file -> FileViewerDialog(file) { viewing = null } }
     Asks(brain)
@@ -361,6 +439,74 @@ fun ChatScreen(brain: Brain, openDrawer: () -> Unit) {
             text = { Text(message) },
             confirmButton = { TextButton({ brain.notice = null }) { Text("OK") } },
         )
+    }
+}
+
+private fun messagePreview(message: Message): String {
+    val raw = when {
+        message.text.isNotBlank() -> message.text
+        message.role == "assistant" -> message.parts.filterIsInstance<Part.Text>()
+            .joinToString(" ") { it.text }
+            .ifBlank {
+                message.parts.filterIsInstance<Part.Tool>().lastOrNull()?.let { summary(it) }.orEmpty()
+            }
+        message.files.isNotEmpty() -> tr("Вложение", "Attachment")
+        else -> ""
+    }
+    return raw.replace(Regex("\\s+"), " ").trim().ifEmpty { tr("Сообщение", "Message") }
+}
+
+@Composable
+private fun PinnedMessageBar(
+    message: Message,
+    count: Int,
+    onClick: () -> Unit,
+    onUnpin: () -> Unit,
+) {
+    val shape = RoundedCornerShape(16.dp)
+    Surface(
+        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.72f),
+        shape = shape,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 4.dp)
+            .clip(shape)
+            .clickable(onClick = onClick),
+    ) {
+        Row(
+            Modifier.padding(start = 12.dp, top = 7.dp, bottom = 7.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                Icons.Outlined.PushPin,
+                null,
+                Modifier.size(16.dp),
+                tint = MaterialTheme.colorScheme.primary,
+            )
+            Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
+                Text(
+                    if (count > 1) tr("Закреплено · $count", "Pinned · $count") else tr("Закреплено", "Pinned"),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    messagePreview(message),
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                )
+            }
+            IconButton(onUnpin, Modifier.size(32.dp)) {
+                Icon(
+                    Icons.Outlined.Close,
+                    tr("Открепить", "Unpin"),
+                    Modifier.size(16.dp),
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                )
+            }
+        }
     }
 }
 
@@ -480,7 +626,14 @@ fun Thumb(path: String, size: Int, modifier: Modifier = Modifier) {
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
-private fun UserBubble(message: Message, bubbleColor: Color? = null, onOpen: (ChatFile) -> Unit, onEdit: () -> Unit) {
+private fun UserBubble(
+    message: Message,
+    bubbleColor: Color? = null,
+    pinned: Boolean = false,
+    onPin: () -> Unit = {},
+    onOpen: (ChatFile) -> Unit,
+    onEdit: () -> Unit,
+) {
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
     var menu by remember { mutableStateOf(false) }
@@ -539,6 +692,20 @@ private fun UserBubble(message: Message, bubbleColor: Color? = null, onOpen: (Ch
                     )
                 }
                 DropdownMenu(menu, { menu = false }) {
+                    DropdownMenuItem(
+                        text = { Text(if (pinned) tr("Открепить", "Unpin") else tr("Закрепить", "Pin")) },
+                        leadingIcon = {
+                            Icon(
+                                Icons.Outlined.PushPin,
+                                null,
+                                tint = if (pinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        },
+                        onClick = {
+                            menu = false
+                            onPin()
+                        },
+                    )
                     DropdownMenuItem(
                         text = { Text(tr("Копировать", "Copy")) },
                         leadingIcon = { Icon(Icons.Outlined.ContentCopy, null, tint = Ras4Copy) },
@@ -791,6 +958,8 @@ private fun Answer(
     message: Message,
     live: Boolean,
     last: Boolean,
+    pinned: Boolean,
+    onPin: () -> Unit,
     again: () -> Unit,
     onOpen: (ChatFile) -> Unit,
 ) {
@@ -840,6 +1009,19 @@ private fun Answer(
                     contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (plainText.isNotEmpty()) {
+                    IconButton(
+                        onClick = onPin,
+                        modifier = small,
+                        colors = if (pinned) {
+                            IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.primary)
+                        } else tint,
+                    ) {
+                        Icon(
+                            Icons.Outlined.PushPin,
+                            if (pinned) tr("Открепить", "Unpin") else tr("Закрепить", "Pin"),
+                            Modifier.size(18.dp),
+                        )
+                    }
                     IconButton(
                         onClick = {
                             val send = Intent(Intent.ACTION_SEND).apply {

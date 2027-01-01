@@ -15,6 +15,8 @@ data class Prefs(
     val recent: List<String> = emptyList(),
     /** Chats pinned to the top of the drawer. */
     val pinned: List<String> = emptyList(),
+    /** Pinned messages per chat: session id -> message ids. */
+    val pinnedMessages: Map<String, List<String>> = emptyMap(),
     /** Thinking level picked per model ref; empty means the model's own default. */
     val variants: Map<String, String> = emptyMap(),
     val theme: String = "dark",
@@ -61,6 +63,7 @@ data class Prefs(
         "favourites" to JSONArray(favourites),
         "recent" to JSONArray(recent),
         "pinned" to JSONArray(pinned),
+        "pinnedMessages" to JSONObject().apply { for ((key, value) in pinnedMessages) put(key, JSONArray(value)) },
         "variants" to JSONObject().apply { for ((key, value) in variants) put(key, value) },
         "theme" to theme,
         "accent" to accent,
@@ -99,11 +102,22 @@ data class Prefs(
                 }
                 result
             }.orEmpty()
+            val loadedPinnedMessages = obj.optJSONObject("pinnedMessages")?.let { map ->
+                val result = LinkedHashMap<String, List<String>>()
+                val keys = map.keys()
+                while (keys.hasNext()) {
+                    val key = keys.next()
+                    val ids = map.optJSONArray(key).strings()
+                    if (ids.isNotEmpty()) result[key] = ids
+                }
+                result
+            }.orEmpty()
             return Prefs(
                 model = obj.str("model"),
                 favourites = obj.optJSONArray("favourites").strings(),
                 recent = obj.optJSONArray("recent").strings(),
                 pinned = obj.optJSONArray("pinned").strings(),
+                pinnedMessages = loadedPinnedMessages,
                 variants = loadedVariants,
                 theme = if (obj.str("theme") == "light") "light" else "dark",
                 accent = obj.str("accent") ?: "",

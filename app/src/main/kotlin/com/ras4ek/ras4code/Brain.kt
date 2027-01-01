@@ -815,10 +815,21 @@ class Brain(app: Application) : AndroidViewModel(app) {
         it.copy(pinned = if (id in it.pinned) it.pinned - id else it.pinned + id)
     }
 
+    /** Pins or unpins one message inside a chat. */
+    fun toggleMessagePin(session: String, message: String) = update { p ->
+        val current = p.pinnedMessages[session].orEmpty()
+        val next = if (message in current) current - message else (current + message).takeLast(50)
+        val map = p.pinnedMessages.toMutableMap()
+        if (next.isEmpty()) map.remove(session) else map[session] = next
+        p.copy(pinnedMessages = map)
+    }
+
     fun delete(s: Session) = viewModelScope.launch {
         guard {
             api.delete("/api/session/${s.id}")
-            if (s.id in prefs.pinned) update { it.copy(pinned = it.pinned - s.id) }
+            if (s.id in prefs.pinned || s.id in prefs.pinnedMessages) update {
+                it.copy(pinned = it.pinned - s.id, pinnedMessages = it.pinnedMessages - s.id)
+            }
             clearDraft(s.id)
             unread.remove(s.id)
             if (prefs.sync && margyMe != null) runCatching {
