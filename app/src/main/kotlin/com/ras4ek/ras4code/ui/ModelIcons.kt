@@ -1,6 +1,7 @@
 package com.ras4ek.ras4code.ui
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -15,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -23,50 +25,51 @@ import com.ras4ek.ras4code.R
 /** Brand mark shown to the left of a model in the picker. */
 private data class ModelBrand(
     val label: String,
-    val color: Color,
-    val ink: Color = Color.White,
     @DrawableRes val icon: Int,
+    /** When set, the icon is drawn as a tinted vector on a solid tile (OpenCode). */
+    val tint: Color? = null,
+    val tile: Color? = null,
 )
 
 private val modelBrands: Map<String, ModelBrand> = mapOf(
-    "opencode" to ModelBrand("OpenCode", Color(0xFF18181B), icon = R.drawable.ic_model_opencode),
-    "deepseek" to ModelBrand("DeepSeek", Color(0xFF4D6BFE), icon = R.drawable.ic_model_deepseek),
-    "openai" to ModelBrand("OpenAI", Color(0xFF10A37F), icon = R.drawable.ic_model_openai),
-    "claude" to ModelBrand("Claude", Color(0xFFD97757), icon = R.drawable.ic_model_claude),
-    "anthropic" to ModelBrand("Anthropic", Color(0xFFD97757), icon = R.drawable.ic_model_anthropic),
-    "gemini" to ModelBrand("Gemini", Color(0xFF4285F4), icon = R.drawable.ic_model_gemini),
-    "google" to ModelBrand("Google", Color(0xFF4285F4), icon = R.drawable.ic_model_google),
-    "grok" to ModelBrand("Grok", Color(0xFF111827), icon = R.drawable.ic_model_grok),
-    "xai" to ModelBrand("xAI", Color(0xFF111827), icon = R.drawable.ic_model_xai),
-    "mistral" to ModelBrand("Mistral", Color(0xFFFF7000), icon = R.drawable.ic_model_mistral),
-    "qwen" to ModelBrand("Qwen", Color(0xFF615CED), icon = R.drawable.ic_model_qwen),
-    "kimi" to ModelBrand("Kimi", Color(0xFF2563EB), icon = R.drawable.ic_model_kimi),
-    "zhipu" to ModelBrand("Z.ai", Color(0xFF3B5BFE), icon = R.drawable.ic_model_zhipu),
-    "minimax" to ModelBrand("MiniMax", Color(0xFFE73562), icon = R.drawable.ic_model_minimax),
-    "meta" to ModelBrand("Meta", Color(0xFF0866FF), icon = R.drawable.ic_model_meta),
-    "openrouter" to ModelBrand("OpenRouter", Color(0xFF8B5CF6), icon = R.drawable.ic_model_openrouter),
-    "ollama" to ModelBrand("Ollama", Color(0xFF1F2937), icon = R.drawable.ic_model_ollama),
-    "groq" to ModelBrand("Groq", Color(0xFFF55036), icon = R.drawable.ic_model_groq),
-    "perplexity" to ModelBrand("Perplexity", Color(0xFF20B8CD), icon = R.drawable.ic_model_perplexity),
-    "copilot" to ModelBrand("GitHub Copilot", Color(0xFF24292F), icon = R.drawable.ic_model_copilot),
-    "lmstudio" to ModelBrand("LM Studio", Color(0xFF7C3AED), icon = R.drawable.ic_model_lmstudio),
-    "huggingface" to ModelBrand("Hugging Face", Color(0xFFFFD21E), Color(0xFF1F2937), R.drawable.ic_model_huggingface),
-    "nvidia" to ModelBrand("NVIDIA", Color(0xFF76B900), icon = R.drawable.ic_model_nvidia),
-    "cohere" to ModelBrand("Cohere", Color(0xFFFF7759), icon = R.drawable.ic_model_cohere),
-    "baidu" to ModelBrand("Baidu", Color(0xFF2932E1), icon = R.drawable.ic_model_baidu),
-    "doubao" to ModelBrand("Doubao", Color(0xFF325AB4), icon = R.drawable.ic_model_doubao),
-    "hunyuan" to ModelBrand("Hunyuan", Color(0xFF0052D9), icon = R.drawable.ic_model_hunyuan),
-    "stepfun" to ModelBrand("StepFun", Color(0xFF10AD6F), icon = R.drawable.ic_model_stepfun),
-    "yi" to ModelBrand("Yi", Color(0xFFE62E2D), icon = R.drawable.ic_model_yi),
-    "siliconcloud" to ModelBrand("SiliconCloud", Color(0xFF5B5BF5), icon = R.drawable.ic_model_siliconcloud),
-    "cerebras" to ModelBrand("Cerebras", Color(0xFFF15A24), icon = R.drawable.ic_model_cerebras),
-    "together" to ModelBrand("Together", Color(0xFF0F6FFF), icon = R.drawable.ic_model_together),
-    "fireworks" to ModelBrand("Fireworks", Color(0xFF5B21B6), icon = R.drawable.ic_model_fireworks),
-    "vertexai" to ModelBrand("Vertex AI", Color(0xFF4285F4), icon = R.drawable.ic_model_vertexai),
-    "bedrock" to ModelBrand("Bedrock", Color(0xFFF59E0B), Color(0xFF111827), R.drawable.ic_model_bedrock),
-    "aws" to ModelBrand("AWS", Color(0xFF232F3E), icon = R.drawable.ic_model_aws),
-    "azure" to ModelBrand("Azure", Color(0xFF0078D4), icon = R.drawable.ic_model_azure),
-    "volcengine" to ModelBrand("Volcengine", Color(0xFF1664FF), icon = R.drawable.ic_model_volcengine),
+    "opencode" to ModelBrand("OpenCode", R.drawable.ic_model_opencode, Color.White, Color(0xFF18181B)),
+    "deepseek" to ModelBrand("DeepSeek", R.drawable.ic_brand_deepseek),
+    "openai" to ModelBrand("OpenAI", R.drawable.ic_brand_openai),
+    "claude" to ModelBrand("Claude", R.drawable.ic_brand_claude),
+    "anthropic" to ModelBrand("Anthropic", R.drawable.ic_brand_anthropic),
+    "gemini" to ModelBrand("Gemini", R.drawable.ic_brand_gemini),
+    "google" to ModelBrand("Google", R.drawable.ic_brand_google),
+    "grok" to ModelBrand("Grok", R.drawable.ic_brand_grok),
+    "xai" to ModelBrand("xAI", R.drawable.ic_brand_xai),
+    "mistral" to ModelBrand("Mistral", R.drawable.ic_brand_mistral),
+    "qwen" to ModelBrand("Qwen", R.drawable.ic_brand_qwen),
+    "kimi" to ModelBrand("Kimi", R.drawable.ic_brand_kimi),
+    "zhipu" to ModelBrand("Z.ai", R.drawable.ic_brand_zhipu),
+    "minimax" to ModelBrand("MiniMax", R.drawable.ic_brand_minimax),
+    "meta" to ModelBrand("Meta", R.drawable.ic_brand_meta),
+    "openrouter" to ModelBrand("OpenRouter", R.drawable.ic_brand_openrouter),
+    "ollama" to ModelBrand("Ollama", R.drawable.ic_brand_ollama),
+    "groq" to ModelBrand("Groq", R.drawable.ic_brand_groq),
+    "perplexity" to ModelBrand("Perplexity", R.drawable.ic_brand_perplexity),
+    "copilot" to ModelBrand("GitHub Copilot", R.drawable.ic_brand_copilot),
+    "lmstudio" to ModelBrand("LM Studio", R.drawable.ic_brand_lmstudio),
+    "huggingface" to ModelBrand("Hugging Face", R.drawable.ic_brand_huggingface),
+    "nvidia" to ModelBrand("NVIDIA", R.drawable.ic_brand_nvidia),
+    "cohere" to ModelBrand("Cohere", R.drawable.ic_brand_cohere),
+    "baidu" to ModelBrand("Baidu", R.drawable.ic_brand_baidu),
+    "doubao" to ModelBrand("Doubao", R.drawable.ic_brand_doubao),
+    "hunyuan" to ModelBrand("Hunyuan", R.drawable.ic_brand_hunyuan),
+    "stepfun" to ModelBrand("StepFun", R.drawable.ic_brand_stepfun),
+    "yi" to ModelBrand("Yi", R.drawable.ic_brand_yi),
+    "siliconcloud" to ModelBrand("SiliconCloud", R.drawable.ic_brand_siliconcloud),
+    "cerebras" to ModelBrand("Cerebras", R.drawable.ic_brand_cerebras),
+    "together" to ModelBrand("Together", R.drawable.ic_brand_together),
+    "fireworks" to ModelBrand("Fireworks", R.drawable.ic_brand_fireworks),
+    "vertexai" to ModelBrand("Vertex AI", R.drawable.ic_brand_vertexai),
+    "bedrock" to ModelBrand("Bedrock", R.drawable.ic_brand_bedrock),
+    "aws" to ModelBrand("AWS", R.drawable.ic_brand_aws),
+    "azure" to ModelBrand("Azure", R.drawable.ic_brand_azure),
+    "volcengine" to ModelBrand("Volcengine", R.drawable.ic_brand_volcengine),
 )
 
 private val fallbackPalette = listOf(
@@ -152,7 +155,7 @@ private fun brandKey(provider: String, id: String, name: String): String? {
     }
 }
 
-/** Rounded brand badge with the provider/model logo; falls back to a coloured initial. */
+/** Rounded badge with the ready-made brand logo; falls back to a coloured model initial. */
 @Composable
 fun ModelBadge(
     provider: String,
@@ -163,32 +166,38 @@ fun ModelBadge(
 ) {
     val brand = remember(provider, id, name) { brandKey(provider, id, name)?.let { modelBrands[it] } }
     val seed = name.trim().ifBlank { provider.ifBlank { id } }
-    val color = brand?.color ?: fallbackPalette[(seed.hashCode() and 0x7fffffff) % fallbackPalette.size]
-    val ink = brand?.ink ?: Color.White
-    val icon = brand?.icon
+    val fallbackColor = fallbackPalette[(seed.hashCode() and 0x7fffffff) % fallbackPalette.size]
     val accessibility = brand?.label ?: label.ifBlank { provider }
     val shape = RoundedCornerShape(10.dp)
+    val tile = brand?.tile ?: if (brand != null) Color(0xFFF8FAFC) else fallbackColor
     Box(
         modifier = modifier
             .size(34.dp)
             .clip(shape)
-            .background(color)
+            .background(tile)
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f), shape),
         contentAlignment = Alignment.Center,
     ) {
-        if (icon != null) {
+        if (brand == null) {
+            Text(
+                seed.firstOrNull()?.uppercaseChar()?.toString() ?: "?",
+                color = Color.White,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+            )
+        } else if (brand.tint != null) {
             Icon(
-                painterResource(icon),
+                painterResource(brand.icon),
                 contentDescription = accessibility,
-                tint = ink,
+                tint = brand.tint,
                 modifier = Modifier.size(20.dp),
             )
         } else {
-            Text(
-                seed.firstOrNull()?.uppercaseChar()?.toString() ?: "?",
-                color = ink,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
+            Image(
+                painterResource(brand.icon),
+                contentDescription = accessibility,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(26.dp),
             )
         }
     }
