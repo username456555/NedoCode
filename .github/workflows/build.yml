@@ -104,13 +104,15 @@ jobs:
             fi
             if [ -s out/prev.apk ] && [ -n "$PREV_CODE" ]; then
               echo "Making delta from $PREV_TAG ($PREV_CODE) to $NEW_TAG ($NEW_CODE)"
-              if bsdiff out/prev.apk out/NedoCode.apk out/NedoCode-delta.patch; then
+              if bsdiff out/prev.apk out/NedoCode.apk out/NedoCode-delta.patch \
+                && bspatch out/prev.apk /tmp/restored.apk out/NedoCode-delta.patch \
+                && cmp -s /tmp/restored.apk out/NedoCode.apk; then
                 PATCH_NAME="NedoCode-delta.patch"
                 PATCH_SHA=$(sha256sum out/NedoCode-delta.patch | awk '{print $1}')
                 PATCH_SIZE=$(stat -c%s out/NedoCode-delta.patch)
                 echo "Patch size: $PATCH_SIZE bytes"
               else
-                echo "bsdiff failed, publishing full APK only"
+                echo "bsdiff failed or patch did not verify, publishing full APK only"
                 rm -f out/NedoCode-delta.patch
               fi
             fi

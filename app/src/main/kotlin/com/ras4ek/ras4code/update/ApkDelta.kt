@@ -61,13 +61,16 @@ object ApkDelta {
                                         while (remaining > 0) {
                                             val n = minOf(remaining, diffBuf.size.toLong()).toInt()
                                             readExact(diffIn, diffBuf, 0, n)
-                                            val avail = if (oldPos < oldLen) minOf(n.toLong(), oldLen - oldPos).toInt() else 0
-                                            if (avail > 0) {
-                                                oldRaf.seek(oldPos)
-                                                readExact(oldRaf, oldBuf, 0, avail)
+                                            val blockStart = oldPos
+                                            val validFrom = maxOf(blockStart, 0L)
+                                            val validTo = minOf(blockStart + n, oldLen)
+                                            if (validTo > validFrom) {
+                                                oldRaf.seek(validFrom)
+                                                readExact(oldRaf, oldBuf, (validFrom - blockStart).toInt(), (validTo - validFrom).toInt())
                                             }
                                             for (i in 0 until n) {
-                                                val oldByte = if (i < avail) oldBuf[i].toInt() and 0xFF else 0
+                                                val pos = blockStart + i
+                                                val oldByte = if (pos >= 0 && pos < oldLen) oldBuf[i].toInt() and 0xFF else 0
                                                 outBuf[i] = (((diffBuf[i].toInt() and 0xFF) + oldByte) and 0xFF).toByte()
                                             }
                                             out.write(outBuf, 0, n)
