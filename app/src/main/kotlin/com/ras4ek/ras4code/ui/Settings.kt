@@ -879,8 +879,8 @@ fun SettingsScreen(brain: Brain, back: () -> Unit) {
                 }
                 Text(
                     tr(
-                        "Установлена версия ${BuildConfig.VERSION_NAME}",
-                        "Installed version ${BuildConfig.VERSION_NAME}",
+                        "Установлена версия ${BuildConfig.VERSION_NAME} · мини-обновления и ночная установка",
+                        "Installed version ${BuildConfig.VERSION_NAME} · mini updates and night install",
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

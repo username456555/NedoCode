@@ -5,7 +5,7 @@
 - **NedoCode** — Android-форк [Ras4.Code](https://github.com/ras4ek/Ras4-code) (Ras4 / ras4ek) вокруг opencode.
 - Репозиторий: `https://github.com/username456555/NedoCode`, ветка `main`.
 - Application ID: `com.nedscode.margyfork`. Namespace пока `com.ras4ek.ras4code` (чтобы не ломать импорты и Kotlin-пакеты).
-- Версия: `1.0.9-nedo` (versionCode 28).
+- Версия: `1.0.10-nedo` (versionCode 29).
 - minSdk 28, compile/target SDK 35, Kotlin 2.1.21 + Compose, Gradle 8.11.1, только arm64-v8a.
 - Права и авторство: оригинал © 2026 Ras4 (ras4ek), MIT; форк сохраняет лицензию и attribution.
 
@@ -39,4 +39,5 @@
 - 1.0.7: удалены лишние темы (AMOLED, системная, «Новый год», «Неон», «Фирменная», «Изумруд») — остались только «Светлая» и «Тёмная» плюс живые обои; фон «Авто» убран (нормализуется в `none`). В `Theme.kt` убраны старые схемы, а при активных живых обоях альфы поверхностей подняты до 0.90–0.98, чтобы карточки, диалоги и нижние шторки не просвечивали.
 - 1.0.8: автообновление и дельта-обновления. `update/UpdateInfo.kt` (модель релиза + WorkManager Data), `UpdateInstaller.kt` (скачивание, SHA-256, дельта через bsdiff с откатом на полный APK), `ApkDelta.kt` (BSDIF40 bspatch на Kotlin + commons-compress bzip2), `UpdateWorker.kt` (WorkManager на 02:00 с constr NetworkType.CONNECTED + уведомление канала updates), `ui/UpdateDialog.kt` (Material 3 окно с fade/scale и кнопками «Обновить сейчас», «Установить ночью», «Напомнить позже»). Brain: autoCheckUpdate с snooze/last_check, updateNow/updateTonight/checkUpdateManual; MainActivity: onResume авто-проверка и обработка EXTRA_INSTALL_APK. Workflow: bsdiff против предыдущего релиза, ассеты NedoCode.apk + update.json + NedoCode-delta.patch.
 - 1.0.9: мини-обновление для проверки автообновления и дельта-патча от 1.0.8. В настройках под кнопкой «Проверить обновления» показывается установленная версия (`BuildConfig.VERSION_NAME`). Установка обновления переведена на PackageInstaller-сессию (`UpdateInstaller.install` + `UpdateInstallReceiver`, подтверждение Android через STATUS_PENDING_USER_ACTION) вместо ACTION_VIEW FileProvider; ошибки установки и статус теперь показываются в `updateStatus` в настройках и Toast. Release notes в workflow на русском.
+- 1.0.10: проверочное мини-обновление от 1.0.9 (дельта bsdiff + установка через PackageInstaller). Подпись версии в настройках дополнена «мини-обновления и ночная установка».
 - Следующие шаги: новые собственные функции форка по запросу.
