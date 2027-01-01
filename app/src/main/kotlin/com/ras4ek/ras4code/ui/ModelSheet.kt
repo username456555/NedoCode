@@ -131,6 +131,13 @@ private fun ModelRow(brain: Brain, m: Model, current: Model?, close: () -> Unit)
             .padding(start = 24.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        ModelBadge(
+            provider = m.provider,
+            id = m.id,
+            name = m.name,
+            label = brain.providerName(m.provider),
+            modifier = Modifier.padding(end = 12.dp),
+        )
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
