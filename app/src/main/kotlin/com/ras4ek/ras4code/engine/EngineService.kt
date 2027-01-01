@@ -22,10 +22,14 @@ import kotlinx.coroutines.launch
 
 private const val CHANNEL_ID = "work"
 private const val NOTIFICATION_ID = 1
+private const val ALERT_CHANNEL_ID = "agent_alerts"
+private const val ALERT_NOTIFICATION_ID = 2
 
 /**
  * Keeps the app process (and opencode inside it) alive while the screen is off or the
- * app is in the background. The ongoing notification shows whether a model is writing.
+ * app is in the background. The ongoing notification shows whether a model is writing,
+ * and a dismissible shade notification tells the person when the agent keeps working
+ * after they leave the app or turn the screen off.
  */
 class EngineService : Service() {
     private val worker = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -34,15 +38,8 @@ class EngineService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        if (Build.VERSION.SDK_INT >= 26) {
-            val manager = getSystemService(NotificationManager::class.java)
-            val channel = NotificationChannel(
-                CHANNEL_ID,
-                tr("Работа в фоне", "Background work"),
-                NotificationManager.IMPORTANCE_LOW,
-            )
-            manager.createNotificationChannel(channel)
-        }
+        ensureWorkChannel(this)
+        ensureAlertChannel(this)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -77,14 +74,47 @@ class EngineService : Service() {
     companion object {
         @Volatile private var on = false
         @Volatile private var working = false
+        @Volatile private var appVisible = true
+        @Volatile private var alertPosted = false
+
+        private fun ensureWorkChannel(context: Context) {
+            if (Build.VERSION.SDK_INT >= 26) {
+                val manager = context.getSystemService(NotificationManager::class.java)
+                if (manager.getNotificationChannel(CHANNEL_ID) == null) {
+                    manager.createNotificationChannel(
+                        NotificationChannel(
+                            CHANNEL_ID,
+                            tr("Работа в фоне", "Background work"),
+                            NotificationManager.IMPORTANCE_LOW,
+                        ),
+                    )
+                }
+            }
+        }
+
+        private fun ensureAlertChannel(context: Context) {
+            if (Build.VERSION.SDK_INT >= 26) {
+                val manager = context.getSystemService(NotificationManager::class.java)
+                if (manager.getNotificationChannel(ALERT_CHANNEL_ID) == null) {
+                    manager.createNotificationChannel(
+                        NotificationChannel(
+                            ALERT_CHANNEL_ID,
+                            tr("Агент в фоне", "Agent in the background"),
+                            NotificationManager.IMPORTANCE_DEFAULT,
+                        ),
+                    )
+                }
+            }
+        }
+
+        private fun openApp(context: Context, requestCode: Int): PendingIntent = PendingIntent.getActivity(
+            context,
+            requestCode,
+            Intent(context, MainActivity::class.java),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
 
         private fun buildNotification(context: Context, busy: Boolean): Notification {
-            val openApp = PendingIntent.getActivity(
-                context,
-                0,
-                Intent(context, MainActivity::class.java),
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-            )
             val title = if (busy) tr("Модель отвечает", "The model is answering")
             else tr("NedoCode работает в фоне", "NedoCode is running in the background")
             val text = if (busy) tr("Ответ продолжится с выключенным экраном", "The answer continues with the screen off")
@@ -93,10 +123,50 @@ class EngineService : Service() {
                 .setSmallIcon(R.drawable.ic_launcher_monochrome)
                 .setContentTitle(title)
                 .setContentText(text)
-                .setContentIntent(openApp)
+                .setContentIntent(openApp(context, 0))
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .build()
+        }
+
+        /** True when the app is in the background and the agent is working or just finished. */
+        private fun postAlert(context: Context, done: Boolean) {
+            if (!done && alertPosted) return
+            alertPosted = true
+            ensureAlertChannel(context)
+            val title = if (done) tr("Агент закончил работу", "The agent has finished")
+            else tr("Агент работает в фоне", "The agent is working in the background")
+            val text = if (done) tr("Ответ готов — нажмите, чтобы открыть NedoCode", "The answer is ready — tap to open NedoCode")
+            else tr("Можно свернуть приложение или выключить экран", "You can leave the app or turn off the screen")
+            val note = Notification.Builder(context, ALERT_CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_launcher_monochrome)
+                .setContentTitle(title)
+                .setContentText(text)
+                .setStyle(Notification.BigTextStyle().bigText(text))
+                .setContentIntent(openApp(context, 1))
+                .setAutoCancel(true)
+                .setOnlyAlertOnce(false)
+                .build()
+            runCatching {
+                context.getSystemService(NotificationManager::class.java).notify(ALERT_NOTIFICATION_ID, note)
+            }
+        }
+
+        private fun clearAlert(context: Context) {
+            alertPosted = false
+            runCatching {
+                context.getSystemService(NotificationManager::class.java).cancel(ALERT_NOTIFICATION_ID)
+            }
+        }
+
+        /** Called by the activity when it comes to the foreground or leaves it. */
+        fun setAppVisible(context: Context, visible: Boolean) {
+            appVisible = visible
+            if (visible) {
+                clearAlert(context)
+            } else if (working) {
+                postAlert(context, false)
+            }
         }
 
         /** Starts the sticky foreground service; safe to call repeatedly. */
@@ -106,25 +176,30 @@ class EngineService : Service() {
             runCatching { context.startForegroundService(Intent(context, EngineService::class.java)) }
         }
 
-        /** Switches the notification between "answering" and "idle". */
+        /** Switches the ongoing notification between "answering" and "idle" and posts alerts. */
         fun setBusy(context: Context, busy: Boolean) {
             val changed = working != busy
             working = busy
-            if (!on) {
-                if (busy) start(context)
-                return
-            }
-            if (changed) {
+            if (!on && busy) start(context)
+            if (on && changed) {
                 runCatching {
                     context.getSystemService(NotificationManager::class.java)
                         .notify(NOTIFICATION_ID, buildNotification(context, busy))
                 }
+            }
+            when {
+                busy -> if (!appVisible) postAlert(context, false)
+                alertPosted -> if (appVisible) clearAlert(context) else postAlert(context, true)
             }
         }
 
         fun stop(context: Context) {
             on = false
             working = false
+            alertPosted = false
+            runCatching {
+                context.getSystemService(NotificationManager::class.java).cancel(ALERT_NOTIFICATION_ID)
+            }
             runCatching { context.stopService(Intent(context, EngineService::class.java)) }
         }
     }

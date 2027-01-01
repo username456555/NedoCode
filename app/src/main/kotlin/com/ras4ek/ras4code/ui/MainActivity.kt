@@ -35,6 +35,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Density
 import androidx.lifecycle.lifecycleScope
 import com.ras4ek.ras4code.Brain
+import com.ras4ek.ras4code.engine.EngineService
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Calendar
@@ -100,6 +101,16 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        EngineService.setAppVisible(this, true)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        EngineService.setAppVisible(this, false)
     }
 
     override fun onResume() {
