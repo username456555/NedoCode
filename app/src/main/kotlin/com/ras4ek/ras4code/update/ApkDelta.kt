@@ -68,7 +68,7 @@ object ApkDelta {
                                             }
                                             for (i in 0 until n) {
                                                 val oldByte = if (i < avail) oldBuf[i].toInt() and 0xFF else 0
-                                                outBuf[i] = ((diffBuf[i].toInt() and 0xFF) + oldByte) and 0xFF
+                                                outBuf[i] = (((diffBuf[i].toInt() and 0xFF) + oldByte) and 0xFF).toByte()
                                             }
                                             out.write(outBuf, 0, n)
                                             oldPos += n
