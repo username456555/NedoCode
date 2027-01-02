@@ -61,6 +61,7 @@ import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.Menu
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Refresh
@@ -161,6 +162,8 @@ fun ChatScreen(brain: Brain, openDrawer: () -> Unit) {
     val list = rememberLazyListState()
     val away by remember { derivedStateOf { list.firstVisibleItemIndex > 2 } }
     var showPinned by remember(id) { mutableStateOf(false) }
+    var chatMenu by remember(id) { mutableStateOf(false) }
+    val pinnedSession = id != null && id in brain.prefs.pinned
     val shown = brain.shown()
     val lastAnswer = shown.lastOrNull { it.role == "assistant" }?.id
     // A failed turn records the error both on the answer and on the end-of-turn marker.
@@ -254,6 +257,33 @@ fun ChatScreen(brain: Brain, openDrawer: () -> Unit) {
             actions = {
                 IconButton({ brain.openSession(null) }, enabled = id != null) {
                     Icon(Icons.Outlined.EditNote, tr("Новый чат", "New chat"))
+                }
+                Box {
+                    IconButton({ chatMenu = true }, enabled = id != null) {
+                        Icon(Icons.Outlined.MoreVert, tr("Меню чата", "Chat menu"))
+                    }
+                    DropdownMenu(chatMenu, { chatMenu = false }) {
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    if (pinnedSession) tr("Открепить чат", "Unpin chat")
+                                    else tr("Закрепить чат", "Pin chat"),
+                                )
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    Icons.Outlined.PushPin,
+                                    null,
+                                    tint = if (pinnedSession) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            },
+                            onClick = {
+                                chatMenu = false
+                                id?.let { brain.togglePin(it) }
+                            },
+                        )
+                    }
                 }
             },
             colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
